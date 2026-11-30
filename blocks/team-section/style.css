@@ -388,6 +388,116 @@
 	color: var(--nextora-team-btn-border, var(--wp--preset--color--primary));
 }
 
+/* Template 04 (Jimara): offset portrait and overlapping information panel. */
+.nextora-team-section--template-template-04 .nextora-team-section__card {
+	box-sizing: border-box;
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	padding: 0 0 30px 30px;
+	border: 0;
+	background: transparent;
+	overflow: visible;
+}
+
+.nextora-team-section--template-template-04 .nextora-team-section__card-photo {
+	grid-area: 1 / 1;
+	align-self: start;
+	border-radius: var(--nextora-team-card-radius, 20px);
+}
+
+.nextora-team-section--template-template-04 .nextora-team-section__card-photo::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: color-mix(in srgb, var(--wp--preset--color--contrast) 20%, transparent);
+	opacity: 0;
+	transition: opacity 0.3s ease;
+	pointer-events: none;
+}
+
+.nextora-team-section--template-template-04 .nextora-team-section__card-img {
+	transition: transform 1.5s cubic-bezier(0.11, 0.52, 0.53, 0.79);
+}
+
+.nextora-team-section--template-template-04 .nextora-team-section__card:is(:hover, :focus-within) .nextora-team-section__card-img {
+	transform: scale(1.1);
+}
+
+.nextora-team-section--template-template-04 .nextora-team-section__card:is(:hover, :focus-within) .nextora-team-section__card-photo::after {
+	opacity: 1;
+}
+
+.nextora-team-section--template-template-04 .nextora-team-section__card-body {
+	box-sizing: border-box;
+	grid-area: 1 / 1;
+	align-self: end;
+	position: relative;
+	left: -30px;
+	bottom: -30px;
+	z-index: 1;
+	min-width: 0;
+	padding: 20px 30px;
+	border-radius: var(--nextora-team-card-radius, 20px);
+	background: var(--nextora-team-card-bg, var(--wp--preset--color--secondary));
+}
+
+.nextora-team-section--template-template-04 .nextora-team-section__card-name {
+	margin: 0 0 4px;
+	line-height: 1.25;
+	font-weight: 700;
+	overflow-wrap: anywhere;
+}
+
+.nextora-team-section--template-template-04 .nextora-team-section__card-role {
+	margin: 0 0 16px !important;
+	line-height: 1.5;
+	opacity: 1;
+}
+
+.nextora-team-section--template-template-04 .nextora-team-section__card-social {
+	gap: 16px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.nextora-team-section--template-template-04 .nextora-team-section__card-social-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 24px;
+	min-height: 24px;
+	text-decoration: none;
+}
+
+.nextora-team-section--template-template-04 .nextora-team-section__card-social-icon svg {
+	width: 18px;
+	height: 18px;
+}
+
+.nextora-team-section--template-template-04 .nextora-team-section__card-social-icon:focus-visible {
+	outline: 2px solid var(--wp--preset--color--primary);
+	outline-offset: 3px;
+}
+
+@media (max-width: 767px) {
+	.nextora-team-section--template-template-04 .nextora-team-section__card-body {
+		padding: 20px 15px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.nextora-team-section--template-template-04 .nextora-team-section__card-img,
+	.nextora-team-section--template-template-04 .nextora-team-section__card-photo::after {
+		transition: none;
+	}
+
+	.nextora-team-section--template-template-04 .nextora-team-section__card:is(:hover, :focus-within) .nextora-team-section__card-img {
+		transform: none;
+	}
+}
+
 /* Pagination */
 .nextora-team-section__pagination {
 	display: flex;

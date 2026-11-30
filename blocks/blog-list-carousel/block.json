@@ -217,12 +217,10 @@
       "default": true
     },
     "showPagination": {
-      "type": "boolean",
-      "default": true
+      "type": "boolean"
     },
     "showArrows": {
-      "type": "boolean",
-      "default": false
+      "type": "boolean"
     },
     "arrowStyle": {
       "type": "string",
@@ -265,8 +263,7 @@
       "default": ""
     },
     "cardBorderRadius": {
-      "type": "number",
-      "default": 0
+      "type": "number"
     },
     "cardPadding": {
       "type": "number"

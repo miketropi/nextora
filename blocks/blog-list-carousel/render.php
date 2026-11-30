@@ -351,6 +351,22 @@ if ( ! function_exists( 'nextora_blc_get_template_defaults' ) ) {
 	 * @return array<string, mixed>
 	 */
 	function nextora_blc_get_template_defaults( string $template ): array {
+		if ( 'template-10' === $template ) {
+			return array(
+				'layoutMode' => 'carousel', 'postsPerPage' => 6, 'slidesPerView' => 3,
+				'slidesPerViewTablet' => 2, 'slidesPerViewMobile' => 1, 'spaceBetween' => 30,
+				'gridColumns' => 3, 'gridColumnGap' => 30, 'gridRowGap' => 30,
+				'showImage' => true, 'imageAspectRatio' => '5-6', 'imageBorderRadius' => 0,
+				'cardBorderRadius' => 20, 'cardPadding' => 30, 'showTitle' => true,
+				'titleFontSize' => 'medium', 'titleLineClamp' => 2,
+				'cardTitleColor' => 'base', 'cardExcerptColor' => 'base', 'cardMetaColor' => 'secondary',
+				'showAuthor' => true, 'showDate' => true, 'dateFormat' => 'F j, Y',
+				'showCategory' => false, 'showComments' => false, 'showExcerpt' => false,
+				'showReadMore' => false, 'cardLinkBehavior' => 'title-only',
+				'showArrows' => true, 'showPagination' => false, 'arrowsDesktopDotsMobile' => false,
+				'loop' => true, 'autoplay' => false,
+			);
+		}
 		if ( 'template-8' === $template ) {
 			return array(
 				'layoutMode' => 'carousel', 'postsPerPage' => 6, 'slidesPerView' => 3,
@@ -581,7 +597,7 @@ if ( ! function_exists( 'nextora_blc_get_template_defaults' ) ) {
 
 // ── Normalize template & merge template defaults ──
 $card_template_raw = isset( $attributes['cardTemplate'] ) ? (string) $attributes['cardTemplate'] : 'default';
-$card_template     = in_array( $card_template_raw, array( 'template-7', 'template-8', 'template-9' ), true ) ? $card_template_raw : ( in_array( $card_template_raw, array( 'template-1', 'news-grid' ), true )
+$card_template     = in_array( $card_template_raw, array( 'template-7', 'template-8', 'template-9', 'template-10' ), true ) ? $card_template_raw : ( in_array( $card_template_raw, array( 'template-1', 'news-grid' ), true )
 	? 'template-1'
 	: ( in_array( $card_template_raw, array( 'template-2' ), true ) ? 'template-2'
 	: ( in_array( $card_template_raw, array( 'template-3', 'overlay-grid' ), true ) ? 'template-3'
@@ -592,7 +608,7 @@ $card_template     = in_array( $card_template_raw, array( 'template-7', 'templat
 $template_defaults = nextora_blc_get_template_defaults( $card_template );
 // These defaults moved out of block.json so Changtse options can serialize even
 // when they match the former generic defaults. Preserve older cards unchanged.
-if ( ! in_array( $card_template, array( 'template-8', 'template-9' ), true ) ) {
+if ( ! in_array( $card_template, array( 'template-8', 'template-9', 'template-10' ), true ) ) {
 	$attributes = array_merge(
 		array(
 			'gridColumnGap' => 24, 'gridRowGap' => 24, 'imageAspectRatio' => '4-3',
@@ -731,7 +747,7 @@ if ( ! $query->have_posts() ) {
 $show_image    = ! isset( $attributes['showImage'] ) || (bool) $attributes['showImage'];
 $image_ratio   = isset( $attributes['imageAspectRatio'] ) && is_string( $attributes['imageAspectRatio'] )
     ? $attributes['imageAspectRatio'] : '4-3';
-$allowed_ratios = array( '16-9', '16-10', '4-3', '3-2', '1-1' );
+$allowed_ratios = array( '16-9', '16-10', '4-3', '3-2', '5-6', '1-1' );
 if ( ! in_array( $image_ratio, $allowed_ratios, true ) ) {
     $image_ratio = '4-3';
 }
@@ -842,6 +858,13 @@ if ( ! in_array( $scroll_style, $allowed_styles, true ) ) {
 }
 
 // Style overrides - Gutenberg standard: class for presets, style for custom colors
+if ( 'template-10' === $card_template ) {
+    foreach ( array( 'cardTitleColor' => 'base', 'cardExcerptColor' => 'base', 'cardMetaColor' => 'secondary' ) as $color_key => $color_default ) {
+        if ( empty( $attributes[ $color_key ] ) ) {
+            $attributes[ $color_key ] = $color_default;
+        }
+    }
+}
 $title_color_props     = nextora_blc_get_color_props( (string) ( $attributes['cardTitleColor'] ?? '' ), 'color' );
 $excerpt_color_props   = nextora_blc_get_color_props( (string) ( $attributes['cardExcerptColor'] ?? '' ), 'color' );
 $meta_color_props      = nextora_blc_get_color_props( (string) ( $attributes['cardMetaColor'] ?? '' ), 'color' );
@@ -1391,7 +1414,33 @@ while ( $query->have_posts() ) :
 	$card_style_attr = '' !== $card_bg_props['style'] ? ' style="' . esc_attr( $card_bg_props['style'] ) . '"' : '';
 
     // Card wrapper
-    if ( 'template-9' === $card_template ) {
+	if ( 'template-10' === $card_template ) {
+		$meta_items = array();
+		if ( $show_author ) {
+			$meta_items[] = sprintf(
+				'<span class="nextora-blc__jimara-meta-item"><span class="nextora-blc__jimara-meta-label">%1$s</span> <a href="%2$s">%3$s</a></span>',
+				esc_html__( 'by', 'nextora' ),
+				esc_url( get_author_posts_url( (int) get_the_author_meta( 'ID' ) ) ),
+				esc_html( (string) get_the_author() ),
+			);
+		}
+		if ( $show_date ) {
+			$meta_items[] = sprintf(
+				'<span class="nextora-blc__jimara-meta-item"><span class="nextora-blc__jimara-meta-label">%1$s</span> <time datetime="%2$s">%3$s</time></span>',
+				esc_html__( 'date', 'nextora' ),
+				esc_attr( (string) get_the_date( 'c' ) ),
+				esc_html( (string) get_the_date( $date_format ) ),
+			);
+		}
+		$meta_html = array() === $meta_items ? '' : '<div class="nextora-blc__jimara-meta has-small-font-size ' . esc_attr( $meta_color_props['class'] ) . '" style="' . esc_attr( $meta_color_props['style'] ) . '">' . implode( '', $meta_items ) . '</div>';
+		$cards_html .= sprintf(
+			'<div class="swiper-slide"><article class="%1$s"%2$s><div class="nextora-blc__jimara-image">%3$s</div><div class="nextora-blc__jimara-overlay" aria-hidden="true"></div><div class="nextora-blc__jimara-body">%4$s</div></article></div>',
+			esc_attr( $card_class ),
+			$card_style_attr,
+			$image_html,
+			$meta_html . $title_html . $excerpt_html . $read_more_html,
+		);
+	} elseif ( 'template-9' === $card_template ) {
         $author_html = '';
         if ( $show_author ) {
             $author_html = sprintf(

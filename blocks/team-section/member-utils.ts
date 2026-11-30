@@ -91,6 +91,16 @@ export function normalizeMembers(members: TeamMember[] | undefined): TeamMember[
 export function getTemplateDefaultAttributes(
 	template: string,
 ): Partial<TeamSectionAttributes> {
+	if (template === 'template-04') {
+		return {
+			photoAspectRatio: '20/21',
+			cardBorderRadius: 20,
+			cardBackgroundColor: 'secondary',
+			nameColor: 'contrast',
+			roleColor: 'contrast',
+			socialColor: 'contrast',
+		};
+	}
 	if (template === 'platons') {
 		return {
 			layoutMode: 'grid',

@@ -165,6 +165,7 @@ const imageRatioOptions = [
 	{ label: __('16:10', 'nextora'), value: '16-10' },
 	{ label: __('4:3', 'nextora'), value: '4-3' },
 	{ label: __('3:2', 'nextora'), value: '3-2' },
+	{ label: __('5:6 (portrait)', 'nextora'), value: '5-6' },
 	{ label: __('1:1 (square)', 'nextora'), value: '1-1' },
 ];
 
@@ -206,7 +207,7 @@ const layoutModeOptions = [
 
 export default function BlogListCarouselEdit({ attributes, setAttributes }: EditProps) {
 	// Resolve template-dependent defaults without swallowing explicit false/zero values.
-	if (attributes.cardTemplate === 'template-8' || attributes.cardTemplate === 'template-9') {
+	if (attributes.cardTemplate === 'template-8' || attributes.cardTemplate === 'template-9' || attributes.cardTemplate === 'template-10') {
 		attributes = { ...getTemplateDefaultAttributes(attributes.cardTemplate), ...attributes };
 	}
 	const colorPalette = useThemeColorPalette();
@@ -517,7 +518,7 @@ export default function BlogListCarouselEdit({ attributes, setAttributes }: Edit
 						value={cardPadding}
 						onChange={(v) => setAttributes({ cardPadding: v ?? 0 })}
 						min={0}
-						max={cardTemplate === 'template-1' || cardTemplate === 'template-4' || cardTemplate === 'template-6' ? 64 : cardTemplate === 'template-2' ? 12 : 24}
+						max={cardTemplate === 'template-1' || cardTemplate === 'template-4' || cardTemplate === 'template-6' || cardTemplate === 'template-10' ? 64 : cardTemplate === 'template-2' ? 12 : 24}
 					/>
 					)}
 				<ToggleControl
