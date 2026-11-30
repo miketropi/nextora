@@ -284,6 +284,14 @@
 	margin: 0 0 0.625rem !important;
 }
 
+/* Avoid trailing role spacing when the member has no displayed social links. */
+.nextora-team-section .nextora-team-section__card:not(:has(
+	.nextora-team-section__card-social,
+	.nextora-team-section__card-social-overlay
+)) .nextora-team-section__card-role {
+	margin-bottom: 0 !important;
+}
+
 /* Nuptse reuses the standard card, colors, member editor and grid/carousel. */
 .nextora-team-section--template-template-nuptse .nextora-team-section__swiper {
 	padding: 0;
@@ -718,7 +726,7 @@
 	transition: all 0.3s ease;
 }
 
-.nextora-team-section--template-overlay-social .nextora-team-section__card:hover .nextora-team-section__card-social-overlay {
+.nextora-team-section--template-overlay-social .nextora-team-section__card:is(:hover, :focus-within) .nextora-team-section__card-social-overlay {
 	opacity: 1;
 	transform: translateY(0);
 }
@@ -734,11 +742,6 @@
 	justify-content: center;
 	transition: all 0.2s ease;
 	flex-shrink: 0;
-}
-
-.nextora-team-section__card-social-link-overlay:hover {
-	background: var(--wp--preset--color--secondary, #FFC247);
-	color: var(--wp--preset--color--base, #fff);
 }
 
 .nextora-team-section__card-social-link-overlay svg {
@@ -968,16 +971,40 @@
 	color: var(--wp--preset--color--base, #fff);
 }
 
-.is-style-contrast-band .nextora-team-section__deck-social-link:hover,
-.is-style-contrast-band .nextora-team-section__deck-social-link:focus-visible {
-	background: var(--wp--preset--color--primary, #2E1A47);
-	color: var(--wp--preset--color--base, #ffffff);
+/* Shared social-icon interaction across card templates and the member deck. */
+.nextora-team-section :is(
+	.nextora-team-section__card-social-icon,
+	.nextora-team-section__card-social-link-overlay,
+	.nextora-team-section__deck-social-link
+) {
+	transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.nextora-team-section :is(
+	.nextora-team-section__card-social-icon,
+	.nextora-team-section__card-social-link-overlay,
+	.nextora-team-section__deck-social-link
+):is(:hover, :focus-visible) {
+	/* Override WordPress preset classes and custom inline social colors. */
+	color: var(--wp--preset--color--primary) !important;
+	transform: scale(1.2);
 }
 
 @media (prefers-reduced-motion: reduce) {
 
-	.nextora-team-section__deck-social-link:hover,
-	.nextora-team-section__deck-social-link:focus-visible {
+	.nextora-team-section :is(
+		.nextora-team-section__card-social-icon,
+		.nextora-team-section__card-social-link-overlay,
+		.nextora-team-section__deck-social-link
+	) {
+		transition: none;
+	}
+
+	.nextora-team-section :is(
+		.nextora-team-section__card-social-icon,
+		.nextora-team-section__card-social-link-overlay,
+		.nextora-team-section__deck-social-link
+	):is(:hover, :focus-visible) {
 		transform: none;
 	}
 }

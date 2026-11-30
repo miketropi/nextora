@@ -82,11 +82,6 @@
 	fill: currentColor;
 }
 
-.nextora-team-section--template-template-03 .nextora-team-section__card-social-icon:hover {
-	background: var(--nextora-team-social-hover-bg, var(--wp--preset--color--primary, #F7DB07));
-	color: var(--nextora-team-social-hover-color, var(--wp--preset--color--dark, #000));
-}
-
 /* Editor prose isolation: keep .editor-styles-wrapper margin-block off card body elements */
 .editor-styles-wrapper .nextora-team-section--template-template-03 :is(h4, p, span, div) {
 	margin: 0 !important;
