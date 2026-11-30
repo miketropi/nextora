@@ -70,8 +70,7 @@
       "default": "default"
     },
     "photoAspectRatio": {
-      "type": "string",
-      "default": "3/4"
+      "type": "string"
     },
     "members": {
       "type": "array",
@@ -227,8 +226,7 @@
       "default": ""
     },
     "cardBorderRadius": {
-      "type": "number",
-      "default": 16
+      "type": "number"
     },
     "nameColor": {
       "type": "string",

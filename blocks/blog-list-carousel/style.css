@@ -2,6 +2,112 @@
  * nextora/blog-list-carousel — front-end styles.
  */
 
+/* Template 10 — Jimara: portrait image with bottom-aligned editorial content. */
+.nextora-blog-list-carousel--template-template-10 .nextora-blc__card {
+	position: relative;
+	display: grid;
+	box-sizing: border-box;
+	width: 100%;
+	height: 100%;
+	border-radius: var(--nextora-blc-card-radius, 20px);
+	background: var(--wp--preset--color--contrast);
+	isolation: isolate;
+}
+
+.nextora-blog-list-carousel--template-template-10 .nextora-blc__jimara-image {
+	grid-area: 1 / 1;
+	min-width: 0;
+	aspect-ratio: var(--nextora-blc-img-ratio, 5 / 6);
+}
+
+.nextora-blog-list-carousel--template-template-10 .nextora-blc__card-image {
+	height: 100%;
+	margin: 0;
+	aspect-ratio: auto;
+}
+
+.nextora-blog-list-carousel--template-template-10 .nextora-blc__card-img {
+	transition: transform 1.5s cubic-bezier(0.11, 0.52, 0.53, 0.79);
+}
+
+.nextora-blog-list-carousel--template-template-10 .nextora-blc__card:is(:hover, :focus-within) .nextora-blc__card-img {
+	transform: scale(1.1);
+}
+
+.nextora-blog-list-carousel--template-template-10 .nextora-blc__jimara-overlay {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	pointer-events: none;
+	background: linear-gradient(180deg,
+		color(srgb 0.08 0.08 0.08 / 0),
+		rgb(from var(--wp--preset--color--contrast) r g b / .9));
+}
+
+.nextora-blog-list-carousel--template-template-10 .nextora-blc__jimara-body {
+	grid-area: 1 / 1;
+	align-self: end;
+	z-index: 2;
+	min-width: 0;
+	box-sizing: border-box;
+	padding: var(--nextora-blc-card-padding, 30px);
+}
+
+.nextora-blog-list-carousel--template-template-10 .nextora-blc__jimara-meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 24px;
+	margin: 0 0 8px;
+	line-height: 1.5;
+}
+
+.nextora-blog-list-carousel--template-template-10 .nextora-blc__jimara-meta-item {
+	position: relative;
+	z-index: 2;
+}
+
+.nextora-blog-list-carousel--template-template-10 .nextora-blc__jimara-meta a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.nextora-blog-list-carousel--template-template-10 .nextora-blc__jimara-meta-label {
+	font-style: italic;
+	color: var(--wp--preset--color--base);
+}
+
+.nextora-blog-list-carousel--template-template-10 .nextora-blc__card .nextora-blc__card-title {
+	margin: 0 0 16px;
+	font-weight: 700;
+	line-height: 1.25;
+}
+
+.nextora-blog-list-carousel--template-template-10 .nextora-blc__jimara-body > :last-child {
+	margin-bottom: 12px;
+}
+
+.nextora-blog-list-carousel--template-template-10 .nextora-blc__card-title a:is(:hover, :focus-visible) {
+	color: var(--wp--preset--color--secondary);
+}
+
+.nextora-blog-list-carousel--template-template-10 a:focus-visible {
+	outline: 2px solid var(--wp--preset--color--base);
+	outline-offset: 3px;
+}
+
+@media (max-width: 767px) {
+	.nextora-blog-list-carousel--template-template-10 .nextora-blc__jimara-body {
+		padding-inline: min(var(--nextora-blc-card-padding, 30px), 16px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.nextora-blog-list-carousel--template-template-10 .nextora-blc__card .nextora-blc__card-img {
+		transform: none;
+		transition: none;
+	}
+}
+
 /* ── Template 9: Taboche Editorial News Carousel Card ── */
 .nextora-blog-list-carousel--template-template-9 .nextora-blc__card {
 	text-align: center;

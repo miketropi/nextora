@@ -122,7 +122,7 @@ export default function MemberEditForm({ member, photoUrl, cardTemplate, enableP
 						value={member.role}
 						onChange={(role) => onPatch({ role: role ?? '' })}
 					/>
-					{!isOverlay && !isTaboche && (
+					{!isOverlay && !isTaboche && cardTemplate !== 'template-04' && (
 						<>
 							<TextareaControl
 								label={__('Bio', 'nextora')}
