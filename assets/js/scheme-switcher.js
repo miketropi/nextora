@@ -57,6 +57,7 @@
 	} );
 
 	function notifySchemeChange() {
+		root.dataset.nextoraActiveTheme = state.theme || '';
 		window.dispatchEvent( new CustomEvent( 'nextora:schemechange' ) );
 	}
 
