@@ -9,6 +9,28 @@
 
 declare( strict_types=1 );
 
+if ( ! function_exists( 'nextora_team_section_get_font_size_props' ) ) {
+	/**
+	 * Keep preset sizes linked to Global Styles.
+	 *
+	 * @return array{class: string, style: string}
+	 */
+	function nextora_team_section_get_font_size_props( string $raw ): array {
+		$size = trim( $raw );
+		if (
+			preg_match( '/^var:preset\|font-size\|([a-z0-9_-]+)$/i', $size, $match )
+			|| preg_match( '/^var\(\s*--wp--preset--font-size--([a-z0-9_-]+)\s*\)$/i', $size, $match )
+			|| preg_match( '/^([a-z][a-z0-9_-]*)$/i', $size, $match )
+		) {
+			return array( 'class' => 'has-' . sanitize_html_class( strtolower( $match[1] ) ) . '-font-size', 'style' => '' );
+		}
+		if ( preg_match( '/^\d+(?:\.\d+)?$/', $size ) ) {
+			$size .= 'px';
+		}
+		return array( 'class' => '', 'style' => '' !== $size ? safecss_filter_attr( 'font-size:' . $size . ';' ) : '' );
+	}
+}
+
 if ( ! function_exists( 'nextora_team_section_enqueue_view_script' ) ) {
 	/**
 	 * Ensure the block view script is queued (Swiper + scroll reveal).
@@ -231,6 +253,26 @@ if ( ! function_exists( 'nextora_team_section_get_template_defaults' ) ) {
 				'socialColor'         => 'contrast',
 			);
 		}
+		if ( 'platons' === $template ) {
+			return array(
+				'layoutMode'                => 'grid',
+				'gridColumns'               => 4,
+				'gridColumnsTablet'         => 2,
+				'gridColumnsMobile'         => 2,
+				'disableResponsiveCarousel' => true,
+				'gridColumnGap'             => 0,
+				'gridRowGap'                => 30,
+				'photoAspectRatio'          => '3/4',
+				'cardBorderRadius'          => 0,
+				'showPagination'            => false,
+				'showArrows'                => false,
+				'enablePopup'               => false,
+				'autoplay'                  => false,
+				'slidesPerView'             => 4,
+				'slidesPerViewTablet'       => 2,
+				'slidesPerViewMobile'       => 2,
+			);
+		}
 		if ( 'template-nuptse' === $template ) {
 			return array(
 				'layoutMode'                => 'grid',
@@ -242,6 +284,9 @@ if ( ! function_exists( 'nextora_team_section_get_template_defaults' ) ) {
 				'gridRowGap'                => 16,
 				'photoAspectRatio'          => '1/1',
 				'cardBorderRadius'          => 10,
+				'cardBackgroundColor'       => 'base',
+				'nameColor'                 => 'contrast',
+				'roleColor'                 => 'primary',
 				'showPagination'           => false,
 				'showArrows'               => false,
 			);
@@ -507,17 +552,23 @@ if ( ! function_exists( 'nextora_team_section_render_member_slide' ) ) {
 		$body_style = $is_jimara && '' !== $card_bg_props['style'] ? ' style="' . esc_attr( $card_bg_props['style'] ) . '"' : '';
 		$out .= '<div class="' . esc_attr( trim( $body_class ) ) . '"' . $body_style . '>';
 
-		$name_classes    = trim( 'nextora-team-section__card-name ' . ( $is_jimara ? 'has-medium-font-size ' : '' ) . $name_props['class'] );
+		$is_nuptse       = 'template-nuptse' === $card_template;
+		$name_font       = nextora_team_section_get_font_size_props( $is_nuptse ? ( (string) ( $color_options['nuptseNameFontSize'] ?? '' ) ?: 'medium' ) : '' );
+		$role_font       = nextora_team_section_get_font_size_props( $is_nuptse ? ( (string) ( $color_options['nuptseRoleFontSize'] ?? '' ) ?: 'base' ) : '' );
+		$name_props['style'] .= $name_font['style'];
+		$role_props['style'] .= $role_font['style'];
+		$name_tag        = $is_nuptse ? 'p' : 'h4';
+		$name_classes    = trim( 'nextora-team-section__card-name ' . ( $is_jimara ? 'has-medium-font-size ' : '' ) . ( '' !== $name_font['class'] ? $name_font['class'] . ' ' : '' ) . $name_props['class'] );
 		$name_style_attr = '' !== $name_props['style'] ? ' style="' . esc_attr( $name_props['style'] ) . '"' : '';
-		$out .= '<h4 class="' . esc_attr( $name_classes ) . '"' . $name_style_attr . '>' . esc_html( $name ) . '</h4>';
+		$out .= '<' . $name_tag . ' class="' . esc_attr( $name_classes ) . '"' . $name_style_attr . '>' . esc_html( $name ) . '</' . $name_tag . '>';
 
 		if ( '' !== $role ) {
-			$role_classes    = trim( 'nextora-team-section__card-role ' . $role_props['class'] );
+			$role_classes    = trim( 'nextora-team-section__card-role ' . ( '' !== $role_font['class'] ? $role_font['class'] . ' ' : '' ) . $role_props['class'] );
 			$role_style_attr = '' !== $role_props['style'] ? ' style="' . esc_attr( $role_props['style'] ) . '"' : '';
 			$out .= '<p class="' . esc_attr( $role_classes ) . '"' . $role_style_attr . '>' . esc_html( $role ) . '</p>';
 		}
 
-		if ( ! $is_jimara && array() !== $tags ) {
+		if ( ! $is_jimara && ! $is_nuptse && array() !== $tags ) {
 			$tag_classes    = trim( 'nextora-team-section__card-tag ' . $tag_bg_props['class'] . ' ' . $tag_text_props['class'] );
 			$tag_styles     = trim( $tag_bg_props['style'] . ' ' . $tag_text_props['style'] );
 			$tag_style_attr = '' !== $tag_styles ? ' style="' . esc_attr( $tag_styles ) . '"' : '';
@@ -529,13 +580,13 @@ if ( ! function_exists( 'nextora_team_section_render_member_slide' ) ) {
 			$out .= '</div>';
 		}
 
-		if ( ! $is_jimara && '' !== $bio ) {
+		if ( ! $is_jimara && ! $is_nuptse && '' !== $bio ) {
 			$bio_classes    = trim( 'nextora-team-section__card-bio ' . $bio_props['class'] );
 			$bio_style_attr = '' !== $bio_props['style'] ? ' style="' . esc_attr( $bio_props['style'] ) . '"' : '';
 			$out           .= '<p class="' . esc_attr( $bio_classes ) . '"' . $bio_style_attr . '>' . esc_html( $bio ) . '</p>';
 		}
 
-		if ( $show_soc && array() !== $social ) {
+		if ( ! $is_nuptse && $show_soc && array() !== $social ) {
 			$soc_classes = trim( ( $is_jimara ? 'nextora-team-section__card-social-icon ' : 'nextora-team-section__card-social-link ' ) . $social_props['class'] );
 			$soc_style   = '' !== $social_props['style'] ? ' style="' . esc_attr( $social_props['style'] ) . '"' : '';
 			$out .= '<div class="nextora-team-section__card-social">';
@@ -893,7 +944,7 @@ if ( array() === $members ) {
 }
 
 $card_template = isset( $attributes['cardTemplate'] ) ? (string) $attributes['cardTemplate'] : 'default';
-if ( ! in_array( $card_template, array( 'default', 'overlay-social', 'template-02', 'template-03', 'template-04', 'template-nuptse' ), true ) ) {
+if ( ! in_array( $card_template, array( 'default', 'overlay-social', 'template-02', 'template-03', 'template-04', 'template-nuptse', 'platons' ), true ) ) {
 	$card_template = 'default';
 }
 
@@ -901,10 +952,16 @@ $parsed_attrs      = isset( $block ) && $block instanceof WP_Block && isset( $bl
 	? $block->parsed_block['attrs']
 	: array();
 $template_defaults = nextora_team_section_get_template_defaults( $card_template );
-if ( 'template-nuptse' === $card_template ) {
+if ( in_array( $card_template, array( 'template-nuptse', 'platons' ), true ) ) {
 	// WordPress omits false (the schema default) when saving this toggle.
 	// Keep the resolved block value; Nuptse's initial true is set in the editor.
 	unset( $template_defaults['disableResponsiveCarousel'] );
+}
+if ( 'template-nuptse' === $card_template ) {
+	// Gutenberg omits true (the schema default) when pagination is enabled.
+	// Preserve the resolved value instead of overriding it with Nuptse's
+	// initial false, which is explicitly saved when selecting this template.
+	unset( $template_defaults['showPagination'] );
 }
 $attributes        = array_merge( $attributes, $template_defaults, $parsed_attrs );
 
@@ -936,7 +993,18 @@ $color_options = array(
 	'tagBackgroundColor'  => (string) ( $attributes['tagBackgroundColor'] ?? '' ),
 	'tagTextColor'        => (string) ( $attributes['tagTextColor'] ?? '' ),
 	'socialColor'         => (string) ( $attributes['socialColor'] ?? '' ),
+	'nuptseNameFontSize'  => (string) ( $attributes['nuptseNameFontSize'] ?? '' ),
+	'nuptseRoleFontSize'  => (string) ( $attributes['nuptseRoleFontSize'] ?? '' ),
 );
+
+$arrow_color = nextora_team_section_get_color_props( 'template-nuptse' === $card_template ? (string) ( $attributes['nuptseArrowColor'] ?? '' ) : '', 'color' );
+$arrow_bg    = nextora_team_section_get_color_props( 'template-nuptse' === $card_template ? (string) ( $attributes['nuptseArrowBackgroundColor'] ?? '' ) : '', 'background' );
+$arrow_class = trim( $arrow_color['class'] . ' ' . $arrow_bg['class'] );
+if ( '' !== $arrow_class ) {
+	$arrow_class .= ' nextora-team-section__arrow--custom-colors';
+}
+$arrow_style = trim( $arrow_color['style'] . ' ' . $arrow_bg['style'] );
+$arrow_style_attr = '' !== $arrow_style ? ' style="' . esc_attr( $arrow_style ) . '"' : '';
 
 $raw_bg       = (string) ( $attributes['sectionBackgroundColor'] ?? $attributes['backgroundColor'] ?? '' );
 $bg_props     = nextora_team_section_get_color_props( $raw_bg, 'background' );
@@ -975,7 +1043,8 @@ $free_mode   = ! empty( $attributes['freeMode'] );
 $grab_cursor = ! isset( $attributes['grabCursor'] ) || (bool) $attributes['grabCursor'];
 
 $enable_scroll = ! isset( $attributes['enableScrollAnimation'] ) || (bool) $attributes['enableScrollAnimation'];
-$enable_popup  = ! empty( $attributes['enablePopup'] );
+$scroll_style  = isset( $attributes['scrollAnimationStyle'] ) && 'sequential' === $attributes['scrollAnimationStyle'] ? 'sequential' : 'default';
+$enable_popup  = 'platons' !== $card_template && ! empty( $attributes['enablePopup'] );
 
 /** @var list<array<string, mixed>> $members */
 $members = array_values( (array) apply_filters( 'nextora_team_section_members', $members, $attributes ) );
@@ -1096,6 +1165,9 @@ $wrapper_extra = array(
 );
 if ( $enable_scroll ) {
 	$wrapper_extra['data-nextora-scroll-reveal'] = '1';
+	if ( 'sequential' === $scroll_style ) {
+		$wrapper_extra['data-nextora-scroll-reveal-style'] = $scroll_style;
+	}
 }
 if ( $enable_popup ) {
 	$wrapper_extra['data-enable-popup'] = '1';
@@ -1164,7 +1236,11 @@ nextora_team_section_enqueue_view_script();
 					<div class="swiper-wrapper">
 						<?php
 						foreach ( $members as $member ) {
-							if ( 'template-03' === $card_template ) {
+							if ( 'platons' === $card_template ) {
+								require_once __DIR__ . '/platons-card.php';
+								// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built with esc_*.
+								echo nextora_team_section_render_member_slide_platons( $member, $color_options );
+							} elseif ( 'template-03' === $card_template ) {
 								require_once __DIR__ . '/taboche-card.php';
 								// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built with esc_*.
 								echo nextora_team_section_render_member_slide_taboche( $member, $card_radius, $enable_popup, $color_options );
@@ -1183,10 +1259,10 @@ nextora_team_section_enqueue_view_script();
 					<div class="nextora-team-section__edge-overlay" aria-hidden="true"></div>
 				<?php endif; ?>
 				<?php if ( $show_arrows && $slide_count > 1 ) : ?>
-					<button type="button" class="nextora-team-section__arrow nextora-team-section__arrow--prev" aria-label="<?php echo esc_attr__( 'Previous team member', 'nextora' ); ?>">
+					<button type="button" class="<?php echo esc_attr( trim( 'nextora-team-section__arrow nextora-team-section__arrow--prev ' . $arrow_class ) ); ?>"<?php echo $arrow_style_attr; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.?> aria-label="<?php echo esc_attr__( 'Previous team member', 'nextora' ); ?>">
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
 					</button>
-					<button type="button" class="nextora-team-section__arrow nextora-team-section__arrow--next" aria-label="<?php echo esc_attr__( 'Next team member', 'nextora' ); ?>">
+					<button type="button" class="<?php echo esc_attr( trim( 'nextora-team-section__arrow nextora-team-section__arrow--next ' . $arrow_class ) ); ?>"<?php echo $arrow_style_attr; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.?> aria-label="<?php echo esc_attr__( 'Next team member', 'nextora' ); ?>">
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
 					</button>
 				<?php endif; ?>

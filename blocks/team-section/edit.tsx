@@ -3,11 +3,14 @@ import { useState, useEffect } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import {
 	InspectorControls,
+	FontSizePicker,
+	useSettings,
 	PanelColorSettings,
 	useBlockProps,
 } from '@wordpress/block-editor';
 import {
 	Button,
+	BaseControl,
 	Modal,
 	PanelBody,
 	RadioControl,
@@ -25,6 +28,7 @@ import {
 	resolvePhotoUrl,
 } from './member-utils';
 import MemberEditForm from './member-edit-form';
+import PlatonsCard from './platons-card';
 import {
 	normalizeColorForStorage,
 	colorValueForPicker,
@@ -32,6 +36,14 @@ import {
 	getColorProps,
 } from './color-utils';
 import { renderSocialIcon, getSocialPlatformLabel } from './social-utils';
+import { getFontSizeProps, normalizeFontSize } from './typography-utils';
+
+const TeamFontSizePicker = FontSizePicker as unknown as React.ComponentType<{
+	fontSizes: Array<{ name: string; slug: string; size: string | number }>;
+	value: string | undefined;
+	valueMode: 'slug' | 'literal';
+	onChange: (value: string | number | undefined, selectedItem?: { slug?: string }) => void;
+}>;
 
 interface EditProps {
 	attributes: TeamSectionAttributes;
@@ -47,9 +59,10 @@ const cardTemplateOptions = [
 	{ label: __('Default', 'nextora'), value: 'default' },
 	{ label: __('Template 01', 'nextora'), value: 'overlay-social' },
 	{ label: __('Template 02', 'nextora'), value: 'template-02' },
-	{ label: __('Nuptse', 'nextora'), value: 'template-nuptse' },
+	{ label: __('Template Nuptse', 'nextora'), value: 'template-nuptse' },
 	{ label: __('Template 03 (Taboche)', 'nextora'), value: 'template-03' },
 	{ label: __('Template 04 (Jimara)', 'nextora'), value: 'template-04' },
+	{ label: __('Platons (Polaroid)', 'nextora'), value: 'platons' },
 ];
 
 const photoAspectRatioOptions = [
@@ -163,10 +176,15 @@ export default function TeamSectionEdit({ attributes, setAttributes }: EditProps
 		tagTextColor = '',
 		cardBorderRadius,
 		nameColor = '',
+		nuptseNameFontSize = '',
+		nuptseRoleFontSize = '',
+		nuptseArrowColor = '',
+		nuptseArrowBackgroundColor = '',
 		roleColor = '',
 		bioColor = '',
 		socialColor = '',
 		enableScrollAnimation = true,
+		scrollAnimationStyle = 'default',
 		enablePopup = false,
 		edgeFadeColor = '',
 	} = attributes;
@@ -181,6 +199,19 @@ export default function TeamSectionEdit({ attributes, setAttributes }: EditProps
 	const effectivePhotoAspectRatio = photoAspectRatio ?? templateDefaults.photoAspectRatio ?? '3/4';
 	// Nuptse follows the selected editor device, not the admin window's media queries.
 	const isNuptse = cardTemplate === 'template-nuptse';
+	const [themeFontSizes = []] = useSettings('typography.fontSizes') as [
+		Array<{ name: string; slug: string; size: string | number }>,
+	];
+	const nameFontProps = getFontSizeProps(isNuptse ? nuptseNameFontSize || 'medium' : '');
+	const roleFontProps = getFontSizeProps(isNuptse ? nuptseRoleFontSize || 'base' : '');
+	const arrowColorProps = getColorProps(isNuptse ? nuptseArrowColor : '', 'color');
+	const arrowBgProps = getColorProps(isNuptse ? nuptseArrowBackgroundColor : '', 'background');
+	const arrowClasses = [
+		arrowColorProps.className,
+		arrowBgProps.className,
+		isNuptse && (nuptseArrowColor || nuptseArrowBackgroundColor) ? 'nextora-team-section__arrow--custom-colors' : '',
+	].filter(Boolean).join(' ');
+	const arrowStyle = { ...arrowColorProps.style, ...arrowBgProps.style };
 	const editorLayoutMode = isNuptse && layoutMode === 'grid' && !disableResponsiveCarousel && previewDevice !== 'desktop'
 		? 'carousel'
 		: layoutMode;
@@ -193,11 +224,11 @@ export default function TeamSectionEdit({ attributes, setAttributes }: EditProps
 	const editorGridColumns = previewDevice === 'mobile' ? gridColumnsMobile : previewDevice === 'tablet' ? gridColumnsTablet : gridColumns;
 
 	const isJimara = cardTemplate === 'template-04';
-	const nameColorProps = getColorProps(nameColor || (isJimara ? 'contrast' : ''), 'color');
-	const roleColorProps = getColorProps(roleColor || (isJimara ? 'contrast' : ''), 'color');
+	const nameColorProps = getColorProps(nameColor || ((isJimara || isNuptse) ? templateDefaults.nameColor || '' : ''), 'color');
+	const roleColorProps = getColorProps(roleColor || ((isJimara || isNuptse) ? templateDefaults.roleColor || '' : ''), 'color');
 	const bioColorProps = getColorProps(bioColor, 'color');
 	const socialColorProps = getColorProps(socialColor || (isJimara ? 'contrast' : ''), 'color');
-	const cardBgProps = getColorProps(cardBackgroundColor || (isJimara ? 'secondary' : ''), 'background');
+	const cardBgProps = getColorProps(cardBackgroundColor || ((isJimara || isNuptse) ? templateDefaults.cardBackgroundColor || '' : ''), 'background');
 	const tagBgProps = getColorProps(tagBackgroundColor, 'background');
 	const tagTextColorProps = getColorProps(tagTextColor, 'color');
 	const sectionBgProps = getColorProps(sectionBackgroundColor, 'background');
@@ -239,7 +270,7 @@ export default function TeamSectionEdit({ attributes, setAttributes }: EditProps
 				cardBorderRadius: effectiveCardBorderRadius,
 				edgeFadeColor,
 			}),
-			...(isNuptse ? { '--nextora-team-preview-grid-columns': String(editorGridColumns) } : {}),
+				...(isNuptse || cardTemplate === 'platons' ? { '--nextora-team-preview-grid-columns': String(editorGridColumns) } : {}),
 			...sectionBgProps.style,
 		} as CSSProperties,
 	});
@@ -419,7 +450,9 @@ export default function TeamSectionEdit({ attributes, setAttributes }: EditProps
 						}}
 					/>
 
-					{cardTemplate === 'template-nuptse' ? (
+					{cardTemplate === 'platons' ? (
+						<p className="components-base-control__help">{__('Platons uses tilted polaroid photos with names and roles below. Photo proportions are fixed to match the frames.', 'nextora')}</p>
+					) : cardTemplate === 'template-nuptse' ? (
 						<p className="components-base-control__help">
 							{__('Nuptse displays names and roles above circular, square-cropped photos.', 'nextora')}
 						</p>
@@ -678,10 +711,39 @@ export default function TeamSectionEdit({ attributes, setAttributes }: EditProps
 					</PanelBody>
 				)}
 
+				{isNuptse && (
+					<PanelBody title={__('Typography', 'nextora')} initialOpen={false}>
+						{([
+							['nuptseNameFontSize', __('Name font size', 'nextora'), nuptseNameFontSize],
+							['nuptseRoleFontSize', __('Role font size', 'nextora'), nuptseRoleFontSize],
+						] as const).map(([attribute, label, value]) => (
+							<BaseControl key={attribute} id={`nextora-team-${attribute}`} label={label}>
+								<TeamFontSizePicker
+									fontSizes={themeFontSizes}
+									value={value || undefined}
+									valueMode={/^[a-z][a-z0-9-]*$/i.test(value) ? 'slug' : 'literal'}
+									onChange={(size, selectedItem) => setAttributes({ [attribute]: normalizeFontSize(size, selectedItem) })}
+								/>
+							</BaseControl>
+						))}
+					</PanelBody>
+				)}
 				<PanelColorSettings
 					enableAlpha
 					title={__('Colors', 'nextora')}
 					colorSettings={[
+						...(isNuptse ? [
+							{
+								value: colorValueForPicker(nuptseArrowColor, palette),
+								onChange: (value: string | undefined) => setAttributes({ nuptseArrowColor: normalizeColorForStorage(value, palette) }),
+								label: __('Arrow icon color', 'nextora'),
+							},
+							{
+								value: colorValueForPicker(nuptseArrowBackgroundColor, palette),
+								onChange: (value: string | undefined) => setAttributes({ nuptseArrowBackgroundColor: normalizeColorForStorage(value, palette) }),
+								label: __('Arrow background', 'nextora'),
+							},
+						] : []),
 						{
 							value: colorValueForPicker(sectionBackgroundColor, palette),
 							onChange: (v) => setAttributes({ sectionBackgroundColor: normalizeColorForStorage(v, palette) }),
@@ -761,9 +823,19 @@ export default function TeamSectionEdit({ attributes, setAttributes }: EditProps
 						checked={enableScrollAnimation !== false}
 						onChange={(v) => setAttributes({ enableScrollAnimation: v })}
 					/>
+					{enableScrollAnimation !== false && <SelectControl
+						label={__('Animation style', 'nextora')}
+						value={scrollAnimationStyle}
+						options={[
+							{ label: __('Default', 'nextora'), value: 'default' },
+							{ label: __('Sequential', 'nextora'), value: 'sequential' },
+						]}
+						onChange={(value) => setAttributes({ scrollAnimationStyle: value === 'sequential' ? 'sequential' : 'default' })}
+						help={__('Default: the whole section fades up together. Sequential: cards appear one by one with a gentle upward motion.', 'nextora')}
+					/>}
 				</PanelBody>
 
-				<PanelBody title={__('Popup Drawer', 'nextora')} initialOpen={false}>
+				{cardTemplate !== 'platons' && <PanelBody title={__('Popup Drawer', 'nextora')} initialOpen={false}>
 					<ToggleControl
 						label={__('Enable member detail popup', 'nextora')}
 						help={__(
@@ -773,7 +845,7 @@ export default function TeamSectionEdit({ attributes, setAttributes }: EditProps
 						checked={enablePopup === true}
 						onChange={(v) => setAttributes({ enablePopup: v })}
 					/>
-				</PanelBody>
+				</PanelBody>}
 			</InspectorControls>
 
 			{editingMember && (
@@ -942,6 +1014,10 @@ export default function TeamSectionEdit({ attributes, setAttributes }: EditProps
 							<div className="nextora-team-section__members-row" aria-label={__('Team members', 'nextora')}>
 								{members.map((member) => {
 									const photoUrl = resolvePhotoUrl(member, mediaUrlById);
+									if (cardTemplate === 'platons') {
+										return <PlatonsCard key={member.id} member={member} photoUrl={photoUrl} nameColorProps={nameColorProps} roleColorProps={roleColorProps} onEdit={() => openMemberEditor(member.id)} />;
+									}
+									const NameTag = isNuptse ? 'p' : 'h4';
 									const memberRadius =
 										member.cardBorderRadius && member.cardBorderRadius > 0
 											? member.cardBorderRadius
@@ -995,21 +1071,21 @@ export default function TeamSectionEdit({ attributes, setAttributes }: EditProps
 											</button>
 											{cardTemplate !== 'template-nuptse' ? photo : null}
 											<div className={`nextora-team-section__card-body ${isJimara ? cardBgProps.className : ''}`.trim()} style={isJimara ? cardBgProps.style : undefined}>
-												<h4
-													className={`nextora-team-section__card-name ${isJimara ? 'has-medium-font-size' : ''} ${nameColorProps.className}`.trim()}
-													style={nameColorProps.style}
+												<NameTag
+													className={`nextora-team-section__card-name ${isJimara ? 'has-medium-font-size' : nameFontProps.className} ${nameColorProps.className}`.trim()}
+													style={{ ...nameColorProps.style, ...nameFontProps.style }}
 												>
 													{member.name || __('Member name', 'nextora')}
-												</h4>
+												</NameTag>
 												{member.role ? (
 													<p
-														className={`nextora-team-section__card-role ${roleColorProps.className}`.trim()}
-														style={roleColorProps.style}
+														className={`nextora-team-section__card-role ${roleFontProps.className} ${roleColorProps.className}`.trim()}
+														style={{ ...roleColorProps.style, ...roleFontProps.style }}
 													>
 														{member.role}
 													</p>
 												) : null}
-												{!isJimara && cardTemplate !== 'overlay-social' && cardTemplate !== 'template-03' && member.tags.length > 0 && (
+												{!isJimara && !isNuptse && cardTemplate !== 'overlay-social' && cardTemplate !== 'template-03' && member.tags.length > 0 && (
 													<div className="nextora-team-section__card-tags">
 														{member.tags.map((tag) =>
 															tag ? (
@@ -1024,7 +1100,7 @@ export default function TeamSectionEdit({ attributes, setAttributes }: EditProps
 														)}
 													</div>
 												)}
-												{!isJimara && cardTemplate !== 'overlay-social' && cardTemplate !== 'template-03' && member.bio ? (
+												{!isJimara && !isNuptse && cardTemplate !== 'overlay-social' && cardTemplate !== 'template-03' && member.bio ? (
 													<p
 														className={`nextora-team-section__card-bio ${bioColorProps.className}`.trim()}
 														style={bioColorProps.style}
@@ -1046,7 +1122,7 @@ export default function TeamSectionEdit({ attributes, setAttributes }: EditProps
 														))}
 													</div>
 												)}
-												{(cardTemplate === 'default' || cardTemplate === 'template-nuptse') && member.showSocialLinks && member.socialLinks.length > 0 && (
+												{cardTemplate === 'default' && member.showSocialLinks && member.socialLinks.length > 0 && (
 													<div className="nextora-team-section__card-social">
 														{member.socialLinks.map((link, lIdx) => (
 															<span
@@ -1074,14 +1150,16 @@ export default function TeamSectionEdit({ attributes, setAttributes }: EditProps
 								<>
 									<button
 										type="button"
-										className="nextora-team-section__arrow nextora-team-section__arrow--prev"
+										className={`nextora-team-section__arrow nextora-team-section__arrow--prev ${arrowClasses}`.trim()}
+										style={arrowStyle}
 										aria-label={__('Previous team member', 'nextora')}
 									>
 										<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
 									</button>
 									<button
 										type="button"
-										className="nextora-team-section__arrow nextora-team-section__arrow--next"
+										className={`nextora-team-section__arrow nextora-team-section__arrow--next ${arrowClasses}`.trim()}
+										style={arrowStyle}
 										aria-label={__('Next team member', 'nextora')}
 									>
 										<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>

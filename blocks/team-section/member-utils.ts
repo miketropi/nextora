@@ -101,6 +101,26 @@ export function getTemplateDefaultAttributes(
 			socialColor: 'contrast',
 		};
 	}
+	if (template === 'platons') {
+		return {
+			layoutMode: 'grid',
+			gridColumns: 4,
+			gridColumnsTablet: 2,
+			gridColumnsMobile: 2,
+			disableResponsiveCarousel: true,
+			gridColumnGap: 0,
+			gridRowGap: 30,
+			photoAspectRatio: '3/4',
+			cardBorderRadius: 0,
+			showPagination: false,
+			showArrows: false,
+			enablePopup: false,
+			autoplay: false,
+			slidesPerView: 4,
+			slidesPerViewTablet: 2,
+			slidesPerViewMobile: 2,
+		};
+	}
 	if (template === 'template-nuptse') {
 		return {
 			layoutMode: 'grid',
@@ -112,6 +132,9 @@ export function getTemplateDefaultAttributes(
 			gridRowGap: 16,
 			photoAspectRatio: '1/1',
 			cardBorderRadius: 10,
+			cardBackgroundColor: 'base',
+			nameColor: 'contrast',
+			roleColor: 'primary',
 			showPagination: false,
 			showArrows: false,
 		};
