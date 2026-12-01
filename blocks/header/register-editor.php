@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Pass lucide-icons.json URL to the block editor script.
+ * Pass Header settings and the Lucide icon catalog URL to the block editor.
  */
 function nextora_header_block_editor_assets(): void {
 	$handle = 'nextora-header-editor-script';
@@ -21,6 +21,14 @@ function nextora_header_block_editor_assets(): void {
 	if ( ! wp_script_is( $handle, 'registered' ) ) {
 		return;
 	}
+
+	wp_add_inline_script(
+		$handle,
+		'window.nextoraHeaderEditor = ' . wp_json_encode(
+			array( 'supportsHomeLogos' => current_theme_supports( 'nextora-home-logos' ) ),
+		) . ';',
+		'before',
+	);
 
 	if ( ! defined( 'NEXTORA_URI' ) || ! defined( 'NEXTORA_DIR' ) ) {
 		return;
