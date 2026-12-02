@@ -2,6 +2,11 @@
 
 Use this file when changing code under `wp-content/themes/nextora/`. **Deeper feature docs** live in [`docs/`](./docs/) (see table below). Authoritative project overview: `README.md`. PHP layout notes: `inc/README.md`.
 
+**Shared project history:** when working with the AlonePro child theme, first read
+[`../alonepro/docs/project-operational-memory.md`](../alonepro/docs/project-operational-memory.md).
+It records verified deployment workflows, user constraints, and block/style regression lessons.
+Recheck current state rather than assuming an old package or branch is current.
+
 ## Cursor / OpenCode
 
 - **Cursor rules (concise constraints):** [`.cursor/rules/*.mdc`](./.cursor/rules/) — always-on and file-pattern rules for blocks, PHP, front-end, accessibility, and `theme.json`/templates.
