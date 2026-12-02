@@ -4,24 +4,70 @@
 }
 
 :where(.wp-block-nextora-upcoming-event:not(.wp-block-nextora-upcoming-event .wp-block-nextora-upcoming-event)) {
-  font-size: var(--wp--preset--font-size--medium-plus);
+  color: var(--wp--preset--color--paragraph, currentColor);
+  font-size: var(--wp--preset--font-size--medium);
 }
 
 .nextora-upcoming-event__layout {
-  /* Preserve the preset sizes at the default block size and scale secondary text with it. */
-  --nextora-upcoming-event-secondary-size: calc(
-    var(--wp--preset--font-size--small) + (1em - var(--wp--preset--font-size--medium-plus)) / 2
-  );
+  --nextora-event-small-size: max(var(--wp--preset--font-size--small), calc(
+    var(--wp--preset--font-size--small) + (1em - var(--wp--preset--font-size--medium)) / 2
+  ));
+  --nextora-event-display-size: max(var(--wp--preset--font-size--medium), calc(
+    (var(--wp--preset--font-size--large) + var(--wp--preset--font-size--xx-large)) / 2
+      + (1em - var(--wp--preset--font-size--medium))
+  ));
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--wp--preset--spacing--20) var(--wp--preset--spacing--30);
+  max-inline-size: calc(var(--wp--style--global--wide-size) + 2 * var(--wp--preset--spacing--40));
+  margin-inline: auto;
+}
+
+.nextora-upcoming-event__intro {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--wp--preset--spacing--30);
+  min-inline-size: 0;
+}
+
+.nextora-upcoming-event__date {
+  display: grid;
+  flex: none;
+  place-content: center;
+  align-items: center;
+  grid-template-rows: var(--nextora-event-display-size) auto;
+  --nextora-event-tile-size: max(
+    2.5 * var(--wp--preset--spacing--40),
+    var(--nextora-event-display-size) + 3 * var(--wp--preset--spacing--10)
+  );
+  min-inline-size: var(--nextora-event-tile-size);
+  min-block-size: var(--nextora-event-tile-size);
+  padding: calc(var(--wp--preset--spacing--10) / 2);
+  box-sizing: border-box;
+  background: var(--wp--preset--color--dark, var(--wp--preset--color--contrast));
+  color: var(--wp--preset--color--secondary, var(--wp--preset--color--base));
+  text-align: center;
+}
+
+.nextora-upcoming-event__date-day,
+.nextora-upcoming-event__number {
+  font-size: var(--nextora-event-display-size);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.nextora-upcoming-event__date-month {
+  font-size: var(--wp--preset--font-size--base);
+  text-transform: uppercase;
 }
 
 .nextora-upcoming-event__details {
-  flex: 1 1 15rem;
-  min-width: 0;
+  display: grid;
+  gap: calc(var(--wp--preset--spacing--10) / 3);
+  min-inline-size: 0;
   overflow-wrap: anywhere;
 }
 
@@ -30,63 +76,102 @@
 }
 
 .nextora-upcoming-event__label {
-  font-size: var(--nextora-upcoming-event-secondary-size);
+  font-size: var(--nextora-event-small-size);
   font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .nextora-upcoming-event__heading {
   color: inherit;
   font-size: inherit;
+  font-weight: 600;
 }
 
 .nextora-upcoming-event__meta {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: calc(var(--wp--preset--spacing--10) / 2);
-  font-size: var(--nextora-upcoming-event-secondary-size);
+  color: var(--wp--preset--color--paragraph, currentColor);
+  font-size: var(--nextora-event-small-size);
 }
 
-.nextora-upcoming-event__meta svg {
+.nextora-upcoming-event__meta svg,
+.nextora-upcoming-event__link svg {
   flex: none;
-  align-self: flex-start;
-  margin-block-start: 0.2em;
 }
 
 .nextora-upcoming-event__countdown {
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(var(--wp--preset--spacing--10) / 2);
-  font-size: var(--nextora-upcoming-event-secondary-size);
-  line-height: 1.25;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(max-content, 1fr));
+  --nextora-event-unit-gap: clamp(var(--wp--preset--spacing--10), 3vw, var(--wp--preset--spacing--40));
+  column-gap: var(--nextora-event-unit-gap);
+  inline-size: fit-content;
+  min-inline-size: min(100%, 18.5em);
+  max-inline-size: 100%;
   text-align: center;
 }
 
 .nextora-upcoming-event__unit {
+  position: relative;
   display: grid;
-  place-content: center;
-  box-sizing: border-box;
-  min-inline-size: 3.5em;
-  min-block-size: 3.75em;
-  padding: calc(var(--wp--preset--spacing--10) / 2);
-  border: 1px solid currentColor;
-  border-color: color-mix(in srgb, currentColor 35%, transparent);
+  grid-template-rows: var(--nextora-event-display-size) auto;
+  place-items: center;
+  min-inline-size: 0;
+}
+
+.nextora-upcoming-event__unit > :last-child {
+  color: var(--wp--preset--color--paragraph, currentColor);
+  font-size: var(--wp--preset--font-size--base);
 }
 
 .nextora-upcoming-event__number {
-  font-size: calc(
-    1em + var(--wp--preset--font-size--medium) - var(--wp--preset--font-size--small)
-  );
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  align-self: center;
+}
+
+.nextora-upcoming-event__separator {
+  position: absolute;
+  inset-inline-end: 100%;
+  inset-block-start: 50%;
+  transform: translate(50%, -50%);
+  margin-inline-end: calc((var(--nextora-event-unit-gap) - 1ch) / 2);
+  color: var(--wp--preset--color--paragraph, currentColor);
+  font-size: var(--wp--preset--font-size--medium-plus);
+}
+
+.nextora-upcoming-event__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: calc(2.375 * var(--wp--preset--spacing--50));
+  gap: calc(var(--wp--preset--spacing--10) / 2);
+  overflow-wrap: anywhere;
+}
+
+@media (768px <= width < 1200px) {
+  .nextora-upcoming-event__intro {
+    flex-basis: 100%;
+  }
 }
 
 @media (max-width: 767px) {
   .nextora-upcoming-event__layout {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
   }
 
-  .nextora-upcoming-event__details {
-    flex-basis: auto;
+  .nextora-upcoming-event__countdown {
+    --nextora-event-unit-gap: calc(var(--wp--preset--spacing--10) / 1.5);
+    --nextora-event-display-size: min(var(--wp--preset--font-size--large), 9vw);
+    inline-size: 100%;
+    max-inline-size: 24rem;
+  }
+
+  .nextora-upcoming-event__intro {
+    gap: var(--wp--preset--spacing--10);
+  }
+
+  .nextora-upcoming-event__link {
+    align-self: flex-start;
   }
 }

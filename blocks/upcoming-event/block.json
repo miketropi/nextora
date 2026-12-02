@@ -10,6 +10,7 @@
   "textdomain": "nextora",
   "supports": {
     "html": false,
+    "align": ["wide", "full"],
     "color": {
       "background": true,
       "text": true
@@ -28,7 +29,9 @@
     "heading": { "type": "string", "default": "" },
     "location": { "type": "string", "default": "" },
     "startAt": { "type": "string", "default": "" },
-    "timeZone": { "type": "string", "default": "" }
+    "timeZone": { "type": "string", "default": "" },
+    "eventsUrl": { "type": "string", "default": "" },
+    "eventsLabel": { "type": "string", "default": "" }
   },
   "editorScript": "file:./index.js",
   "viewScript": "file:./view.js",

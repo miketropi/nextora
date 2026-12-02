@@ -9,11 +9,13 @@ export type Attributes = {
   location: string;
   startAt: string;
   timeZone: string;
+  eventsUrl: string;
+  eventsLabel: string;
 };
 
 export default function Edit({ attributes, setAttributes }: BlockEditProps<Attributes>) {
   const blockProps = useBlockProps();
-  const { heading, location, startAt, timeZone } = attributes;
+  const { heading, location, startAt, timeZone, eventsUrl, eventsLabel } = attributes;
 
   return (
     <>
@@ -42,12 +44,26 @@ export default function Edit({ attributes, setAttributes }: BlockEditProps<Attri
             onChange={(value) => setAttributes({ location: value })}
           />
         </PanelBody>
+        <PanelBody title={__('Events link', 'nextora')} initialOpen={false}>
+          <TextControl
+            label={__('Link URL', 'nextora')}
+            help={__('Leave blank to hide the events button.', 'nextora')}
+            value={eventsUrl}
+            onChange={(value) => setAttributes({ eventsUrl: value })}
+          />
+          <TextControl
+            label={__('Link text', 'nextora')}
+            placeholder={__('All Events', 'nextora')}
+            value={eventsLabel}
+            onChange={(value) => setAttributes({ eventsLabel: value })}
+          />
+        </PanelBody>
       </InspectorControls>
       <div {...blockProps}>
         {heading.trim() || location.trim() || startAt ? (
           <ServerSideRender
             block="nextora/upcoming-event"
-            attributes={{ heading, location, startAt, timeZone }}
+            attributes={{ heading, location, startAt, timeZone, eventsUrl, eventsLabel }}
           />
         ) : (
           <Placeholder
