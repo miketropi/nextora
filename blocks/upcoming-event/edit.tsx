@@ -1,0 +1,62 @@
+import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
+import type { BlockEditProps } from '@wordpress/blocks';
+import { PanelBody, Placeholder, TextControl } from '@wordpress/components';
+import { __ } from '@wordpress/i18n';
+import ServerSideRender from '@wordpress/server-side-render';
+
+export type Attributes = {
+  heading: string;
+  location: string;
+  startAt: string;
+  timeZone: string;
+};
+
+export default function Edit({ attributes, setAttributes }: BlockEditProps<Attributes>) {
+  const blockProps = useBlockProps();
+  const { heading, location, startAt, timeZone } = attributes;
+
+  return (
+    <>
+      <InspectorControls>
+        <PanelBody title={__('Event details', 'nextora')}>
+          <TextControl
+            label={__('Event title', 'nextora')}
+            value={heading}
+            onChange={(value) => setAttributes({ heading: value })}
+          />
+          <TextControl
+            label={__('Start date and time', 'nextora')}
+            type="datetime-local"
+            value={startAt}
+            onChange={(value) => setAttributes({ startAt: value })}
+          />
+          <TextControl
+            label={__('Event time zone', 'nextora')}
+            help={__('Leave blank to use the site time zone, or enter a time zone such as America/Chicago.', 'nextora')}
+            value={timeZone}
+            onChange={(value) => setAttributes({ timeZone: value })}
+          />
+          <TextControl
+            label={__('Location', 'nextora')}
+            value={location}
+            onChange={(value) => setAttributes({ location: value })}
+          />
+        </PanelBody>
+      </InspectorControls>
+      <div {...blockProps}>
+        {heading.trim() || location.trim() || startAt ? (
+          <ServerSideRender
+            block="nextora/upcoming-event"
+            attributes={{ heading, location, startAt, timeZone }}
+          />
+        ) : (
+          <Placeholder
+            icon="calendar-alt"
+            label={__('Upcoming Event', 'nextora')}
+            instructions={__('Set the event details in the block sidebar.', 'nextora')}
+          />
+        )}
+      </div>
+    </>
+  );
+}

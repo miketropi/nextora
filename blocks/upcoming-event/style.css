@@ -1,0 +1,82 @@
+.wp-block-nextora-upcoming-event {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.nextora-upcoming-event__layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wp--preset--spacing--20) var(--wp--preset--spacing--30);
+}
+
+.nextora-upcoming-event__details {
+  flex: 1 1 15rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nextora-upcoming-event__layout :is(.nextora-upcoming-event__label, .nextora-upcoming-event__heading, .nextora-upcoming-event__meta) {
+  margin: 0;
+}
+
+.nextora-upcoming-event__label {
+  font-size: var(--wp--preset--font-size--small);
+  font-weight: 600;
+}
+
+.nextora-upcoming-event__heading {
+  color: inherit;
+  font-size: var(--wp--preset--font-size--medium-plus);
+}
+
+.nextora-upcoming-event__meta {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--wp--preset--spacing--10) / 2);
+  font-size: var(--wp--preset--font-size--small);
+}
+
+.nextora-upcoming-event__meta svg {
+  flex: none;
+  align-self: flex-start;
+  margin-block-start: 0.2em;
+}
+
+.nextora-upcoming-event__countdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--wp--preset--spacing--10) / 2);
+  font-size: var(--wp--preset--font-size--small);
+  line-height: 1.25;
+  text-align: center;
+}
+
+.nextora-upcoming-event__unit {
+  display: grid;
+  place-content: center;
+  box-sizing: border-box;
+  min-inline-size: 3.5em;
+  min-block-size: 3.75em;
+  padding: calc(var(--wp--preset--spacing--10) / 2);
+  border: 1px solid currentColor;
+  border-color: color-mix(in srgb, currentColor 35%, transparent);
+}
+
+.nextora-upcoming-event__number {
+  font-size: var(--wp--preset--font-size--medium);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 767px) {
+  .nextora-upcoming-event__layout {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .nextora-upcoming-event__details {
+    flex-basis: auto;
+  }
+}
