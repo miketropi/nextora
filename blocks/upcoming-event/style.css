@@ -3,7 +3,15 @@
   min-width: 0;
 }
 
+:where(.wp-block-nextora-upcoming-event:not(.wp-block-nextora-upcoming-event .wp-block-nextora-upcoming-event)) {
+  font-size: var(--wp--preset--font-size--medium-plus);
+}
+
 .nextora-upcoming-event__layout {
+  /* Preserve the preset sizes at the default block size and scale secondary text with it. */
+  --nextora-upcoming-event-secondary-size: calc(
+    var(--wp--preset--font-size--small) + (1em - var(--wp--preset--font-size--medium-plus)) / 2
+  );
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -22,20 +30,20 @@
 }
 
 .nextora-upcoming-event__label {
-  font-size: var(--wp--preset--font-size--small);
+  font-size: var(--nextora-upcoming-event-secondary-size);
   font-weight: 600;
 }
 
 .nextora-upcoming-event__heading {
   color: inherit;
-  font-size: var(--wp--preset--font-size--medium-plus);
+  font-size: inherit;
 }
 
 .nextora-upcoming-event__meta {
   display: flex;
   align-items: baseline;
   gap: calc(var(--wp--preset--spacing--10) / 2);
-  font-size: var(--wp--preset--font-size--small);
+  font-size: var(--nextora-upcoming-event-secondary-size);
 }
 
 .nextora-upcoming-event__meta svg {
@@ -48,7 +56,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: calc(var(--wp--preset--spacing--10) / 2);
-  font-size: var(--wp--preset--font-size--small);
+  font-size: var(--nextora-upcoming-event-secondary-size);
   line-height: 1.25;
   text-align: center;
 }
@@ -65,7 +73,9 @@
 }
 
 .nextora-upcoming-event__number {
-  font-size: var(--wp--preset--font-size--medium);
+  font-size: calc(
+    1em + var(--wp--preset--font-size--medium) - var(--wp--preset--font-size--small)
+  );
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
