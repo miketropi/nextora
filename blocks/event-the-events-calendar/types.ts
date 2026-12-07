@@ -1,6 +1,9 @@
 import type { ChangtseOptions } from '../event/changtse-list';
 
 export interface EventTecAttributes extends ChangtseOptions {
+	havsulaShowCategories?: boolean;
+	havsulaCategoryColor?: string;
+	havsulaCategoryBackgroundColor?: string;
 	template: string;
 	template3Alternating: boolean;
 	postsPerPage: number;

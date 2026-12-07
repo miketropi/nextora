@@ -38,6 +38,9 @@
     }
   },
   "attributes": {
+    "havsulaShowCategories": { "type": "boolean", "default": true },
+    "havsulaCategoryColor": { "type": "string", "default": "" },
+    "havsulaCategoryBackgroundColor": { "type": "string", "default": "" },
     "changtseItemGap": { "type": "number" },
     "changtseShowCategory": { "type": "boolean" },
     "changtseCategoryColor": { "type": "string" },

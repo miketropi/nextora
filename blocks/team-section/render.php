@@ -273,6 +273,9 @@ if ( ! function_exists( 'nextora_team_section_get_template_defaults' ) ) {
 				'slidesPerViewMobile'       => 2,
 			);
 		}
+		if ( 'template-havsula' === $template ) {
+			return array( 'photoAspectRatio' => '4/5', 'cardBorderRadius' => 0 );
+		}
 		if ( 'template-nuptse' === $template ) {
 			return array(
 				'layoutMode'                => 'grid',
@@ -465,6 +468,7 @@ if ( ! function_exists( 'nextora_team_section_render_member_slide' ) ) {
 	 * @param string                $card_template Card layout template.
 	 */
 	function nextora_team_section_render_member_slide( array $member, int $radius, bool $enable_popup = false, array $color_options = array(), string $card_template = 'default' ): string {
+		$is_havsula = 'template-havsula' === $card_template;
 		$is_jimara = 'template-04' === $card_template;
 		$name = (string) $member['name'];
 		if ( '' === trim( wp_strip_all_tags( $name ) ) ) {
@@ -481,13 +485,13 @@ if ( ! function_exists( 'nextora_team_section_render_member_slide' ) ) {
 		$show_soc   = ! empty( $member['showSocialLinks'] );
 		$social     = is_array( $member['socialLinks'] ) ? $member['socialLinks'] : array();
 
-		$name_props     = nextora_team_section_get_color_props( (string) ( $color_options['nameColor'] ?? '' ), 'color' );
-		$role_props     = nextora_team_section_get_color_props( (string) ( $color_options['roleColor'] ?? '' ), 'color' );
+		$name_props     = nextora_team_section_get_color_props( (string) ( $color_options['nameColor'] ?? '' ) ?: ( $is_havsula ? 'base' : '' ), 'color' );
+		$role_props     = nextora_team_section_get_color_props( (string) ( $color_options['roleColor'] ?? '' ) ?: ( $is_havsula ? 'base' : '' ), 'color' );
 		$bio_props      = nextora_team_section_get_color_props( (string) ( $color_options['bioColor'] ?? '' ), 'color' );
 		$card_bg_props  = nextora_team_section_get_color_props( (string) ( $color_options['cardBackgroundColor'] ?? '' ), 'background' );
 		$tag_bg_props   = nextora_team_section_get_color_props( (string) ( $color_options['tagBackgroundColor'] ?? '' ), 'background' );
 		$tag_text_props = nextora_team_section_get_color_props( (string) ( $color_options['tagTextColor'] ?? '' ), 'color' );
-		$social_props   = nextora_team_section_get_color_props( (string) ( $color_options['socialColor'] ?? '' ), 'color' );
+		$social_props   = nextora_team_section_get_color_props( (string) ( $color_options['socialColor'] ?? '' ) ?: ( $is_havsula ? 'base' : '' ), 'color' );
 
 		$card_style = sprintf(
 			'border-radius:%dpx;--nextora-team-card-radius:%dpx;--nextora-team-bio-clamp:%d;',
@@ -553,8 +557,8 @@ if ( ! function_exists( 'nextora_team_section_render_member_slide' ) ) {
 		$out .= '<div class="' . esc_attr( trim( $body_class ) ) . '"' . $body_style . '>';
 
 		$is_nuptse       = 'template-nuptse' === $card_template;
-		$name_font       = nextora_team_section_get_font_size_props( $is_nuptse ? ( (string) ( $color_options['nuptseNameFontSize'] ?? '' ) ?: 'medium' ) : '' );
-		$role_font       = nextora_team_section_get_font_size_props( $is_nuptse ? ( (string) ( $color_options['nuptseRoleFontSize'] ?? '' ) ?: 'base' ) : '' );
+		$name_font       = nextora_team_section_get_font_size_props( $is_nuptse ? ( (string) ( $color_options['nuptseNameFontSize'] ?? '' ) ?: 'medium' ) : ( $is_havsula ? 'medium' : '' ) );
+		$role_font       = nextora_team_section_get_font_size_props( $is_nuptse ? ( (string) ( $color_options['nuptseRoleFontSize'] ?? '' ) ?: 'base' ) : ( $is_havsula ? 'small' : '' ) );
 		$name_props['style'] .= $name_font['style'];
 		$role_props['style'] .= $role_font['style'];
 		$name_tag        = $is_nuptse ? 'p' : 'h4';
@@ -568,7 +572,7 @@ if ( ! function_exists( 'nextora_team_section_render_member_slide' ) ) {
 			$out .= '<p class="' . esc_attr( $role_classes ) . '"' . $role_style_attr . '>' . esc_html( $role ) . '</p>';
 		}
 
-		if ( ! $is_jimara && ! $is_nuptse && array() !== $tags ) {
+		if ( ! $is_havsula && ! $is_jimara && ! $is_nuptse && array() !== $tags ) {
 			$tag_classes    = trim( 'nextora-team-section__card-tag ' . $tag_bg_props['class'] . ' ' . $tag_text_props['class'] );
 			$tag_styles     = trim( $tag_bg_props['style'] . ' ' . $tag_text_props['style'] );
 			$tag_style_attr = '' !== $tag_styles ? ' style="' . esc_attr( $tag_styles ) . '"' : '';
@@ -580,14 +584,14 @@ if ( ! function_exists( 'nextora_team_section_render_member_slide' ) ) {
 			$out .= '</div>';
 		}
 
-		if ( ! $is_jimara && ! $is_nuptse && '' !== $bio ) {
+		if ( ! $is_havsula && ! $is_jimara && ! $is_nuptse && '' !== $bio ) {
 			$bio_classes    = trim( 'nextora-team-section__card-bio ' . $bio_props['class'] );
 			$bio_style_attr = '' !== $bio_props['style'] ? ' style="' . esc_attr( $bio_props['style'] ) . '"' : '';
 			$out           .= '<p class="' . esc_attr( $bio_classes ) . '"' . $bio_style_attr . '>' . esc_html( $bio ) . '</p>';
 		}
 
 		if ( ! $is_nuptse && $show_soc && array() !== $social ) {
-			$soc_classes = trim( ( $is_jimara ? 'nextora-team-section__card-social-icon ' : 'nextora-team-section__card-social-link ' ) . $social_props['class'] );
+			$soc_classes = trim( ( $is_jimara || $is_havsula ? 'nextora-team-section__card-social-icon ' : 'nextora-team-section__card-social-link ' ) . $social_props['class'] );
 			$soc_style   = '' !== $social_props['style'] ? ' style="' . esc_attr( $social_props['style'] ) . '"' : '';
 			$out .= '<div class="nextora-team-section__card-social">';
 			foreach ( $social as $link ) {
@@ -601,7 +605,7 @@ if ( ! function_exists( 'nextora_team_section_render_member_slide' ) ) {
 				}
 				$label = nextora_team_section_social_platform_label( $platform );
 				$out  .= '<a class="' . esc_attr( $soc_classes ) . '"' . $soc_style . ' href="' . esc_url( $url ) . '" target="_blank" rel="noopener noreferrer" aria-label="' . esc_attr( $label ) . '">';
-				$out  .= $is_jimara ? nextora_team_section_render_social_icon( $platform, 18 ) : esc_html( $label );
+				$out  .= $is_jimara || $is_havsula ? nextora_team_section_render_social_icon( $platform, 18 ) : esc_html( $label );
 				$out  .= '</a>';
 			}
 			$out .= '</div>';
@@ -944,7 +948,7 @@ if ( array() === $members ) {
 }
 
 $card_template = isset( $attributes['cardTemplate'] ) ? (string) $attributes['cardTemplate'] : 'default';
-if ( ! in_array( $card_template, array( 'default', 'overlay-social', 'template-02', 'template-03', 'template-04', 'template-nuptse', 'platons' ), true ) ) {
+if ( ! in_array( $card_template, array( 'default', 'overlay-social', 'template-02', 'template-03', 'template-04', 'template-nuptse', 'template-havsula', 'platons' ), true ) ) {
 	$card_template = 'default';
 }
 
@@ -971,7 +975,7 @@ if ( ! in_array( $layout_mode, array( 'carousel', 'grid' ), true ) ) {
 }
 
 $photo_aspect = isset( $attributes['photoAspectRatio'] ) ? (string) $attributes['photoAspectRatio'] : '3/4';
-if ( ! in_array( $photo_aspect, array( '3/4', '4/3', '1/1', '16/9', '20/21' ), true ) ) {
+if ( ! in_array( $photo_aspect, array( '3/4', '4/5', '4/3', '1/1', '16/9', '20/21' ), true ) ) {
 	$photo_aspect = '3/4';
 }
 

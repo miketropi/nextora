@@ -189,9 +189,10 @@ function initTemplate1Swiper(root: HTMLElement): void {
 
 	const reduced = prefersReducedMotion();
 	const isSomoni = root.getAttribute('data-nextora-event-template') === 'template5';
-	const useLoop = Boolean(opts.loop) && slideCount > (isSomoni ? Math.ceil(Math.max(slidesPerView, tabletSlides, mobileSlides)) : 1);
+	const isHavsula = root.getAttribute('data-nextora-event-template') === 'template-havsula';
+	const useLoop = Boolean(opts.loop) && slideCount > (isSomoni || isHavsula ? Math.ceil(Math.max(slidesPerView, tabletSlides, mobileSlides)) : 1);
 	const breakpoints = breakpointsForSlides(slidesPerView, tabletSlides, mobileSlides, spaceBetween);
-	if (isSomoni) breakpoints[320].spaceBetween = Math.min(spaceBetween, 16);
+	if (isSomoni || isHavsula) breakpoints[320].spaceBetween = Math.min(spaceBetween, 16);
 
 	carouselRoot.dataset.nextoraEventSwiperPending = '1';
 
@@ -220,7 +221,7 @@ function initTemplate1Swiper(root: HTMLElement): void {
 			slidesPerView: 1,
 			spaceBetween,
 			loop: useLoop,
-			speed: isSomoni && reduced ? 0 : typeof opts.speed === 'number' ? opts.speed : 600,
+			speed: (isSomoni || isHavsula) && reduced ? 0 : typeof opts.speed === 'number' ? opts.speed : 600,
 			watchOverflow: true,
 			observer: true,
 			observeParents: true,
@@ -255,7 +256,7 @@ function initTemplate1Swiper(root: HTMLElement): void {
 				: {}),
 		});
 
-		if (isSomoni) el.addEventListener('focusin', () => swiper.autoplay.stop());
+		if (isSomoni || isHavsula) el.addEventListener('focusin', () => swiper.autoplay.stop());
 		requestAnimationFrame(() => ScrollTrigger.refresh());
 		window.setTimeout(finish, 220);
 	};
@@ -267,6 +268,7 @@ function initRoot(root: HTMLElement): void {
 	if (
 		root.getAttribute('data-nextora-event-template') === 'template1' ||
 		root.getAttribute('data-nextora-event-template') === 'template5' ||
+		root.getAttribute('data-nextora-event-template') === 'template-havsula' ||
 		root.getAttribute('data-nextora-event-template') === 'template2'
 	) {
 		initTemplate1Swiper(root);

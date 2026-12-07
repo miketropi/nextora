@@ -60,12 +60,14 @@ const cardTemplateOptions = [
 	{ label: __('Template 01', 'nextora'), value: 'overlay-social' },
 	{ label: __('Template 02', 'nextora'), value: 'template-02' },
 	{ label: __('Template Nuptse', 'nextora'), value: 'template-nuptse' },
+	{ label: __('Template Havsula', 'nextora'), value: 'template-havsula' },
 	{ label: __('Template 03 (Taboche)', 'nextora'), value: 'template-03' },
 	{ label: __('Template 04 (Jimara)', 'nextora'), value: 'template-04' },
 	{ label: __('Platons (Polaroid)', 'nextora'), value: 'platons' },
 ];
 
 const photoAspectRatioOptions = [
+	{ label: __('Havsula 4:5', 'nextora'), value: '4/5' },
 	{ label: __('Jimara 20:21', 'nextora'), value: '20/21' },
 	{ label: __('Portrait 3:4', 'nextora'), value: '3/4' },
 	{ label: __('Landscape 4:3', 'nextora'), value: '4/3' },
@@ -199,11 +201,12 @@ export default function TeamSectionEdit({ attributes, setAttributes }: EditProps
 	const effectivePhotoAspectRatio = photoAspectRatio ?? templateDefaults.photoAspectRatio ?? '3/4';
 	// Nuptse follows the selected editor device, not the admin window's media queries.
 	const isNuptse = cardTemplate === 'template-nuptse';
+	const isHavsula = cardTemplate === 'template-havsula';
 	const [themeFontSizes = []] = useSettings('typography.fontSizes') as [
 		Array<{ name: string; slug: string; size: string | number }>,
 	];
-	const nameFontProps = getFontSizeProps(isNuptse ? nuptseNameFontSize || 'medium' : '');
-	const roleFontProps = getFontSizeProps(isNuptse ? nuptseRoleFontSize || 'base' : '');
+	const nameFontProps = getFontSizeProps(isNuptse ? nuptseNameFontSize || 'medium' : isHavsula ? 'medium' : '');
+	const roleFontProps = getFontSizeProps(isNuptse ? nuptseRoleFontSize || 'base' : isHavsula ? 'small' : '');
 	const arrowColorProps = getColorProps(isNuptse ? nuptseArrowColor : '', 'color');
 	const arrowBgProps = getColorProps(isNuptse ? nuptseArrowBackgroundColor : '', 'background');
 	const arrowClasses = [
@@ -212,10 +215,10 @@ export default function TeamSectionEdit({ attributes, setAttributes }: EditProps
 		isNuptse && (nuptseArrowColor || nuptseArrowBackgroundColor) ? 'nextora-team-section__arrow--custom-colors' : '',
 	].filter(Boolean).join(' ');
 	const arrowStyle = { ...arrowColorProps.style, ...arrowBgProps.style };
-	const editorLayoutMode = isNuptse && layoutMode === 'grid' && !disableResponsiveCarousel && previewDevice !== 'desktop'
+	const editorLayoutMode = (isNuptse || isHavsula) && layoutMode === 'grid' && !disableResponsiveCarousel && previewDevice !== 'desktop'
 		? 'carousel'
 		: layoutMode;
-	const editorSlidesPerView = isNuptse
+	const editorSlidesPerView = (isNuptse || isHavsula)
 		? Math.max(1, Math.min(
 			previewDevice === 'mobile' ? slidesPerViewMobile : previewDevice === 'tablet' ? slidesPerViewTablet : slidesPerView,
 			Math.max(1, members.length),
@@ -224,10 +227,10 @@ export default function TeamSectionEdit({ attributes, setAttributes }: EditProps
 	const editorGridColumns = previewDevice === 'mobile' ? gridColumnsMobile : previewDevice === 'tablet' ? gridColumnsTablet : gridColumns;
 
 	const isJimara = cardTemplate === 'template-04';
-	const nameColorProps = getColorProps(nameColor || ((isJimara || isNuptse) ? templateDefaults.nameColor || '' : ''), 'color');
-	const roleColorProps = getColorProps(roleColor || ((isJimara || isNuptse) ? templateDefaults.roleColor || '' : ''), 'color');
+	const nameColorProps = getColorProps(nameColor || (isHavsula ? 'base' : (isJimara || isNuptse) ? templateDefaults.nameColor || '' : ''), 'color');
+	const roleColorProps = getColorProps(roleColor || (isHavsula ? 'base' : (isJimara || isNuptse) ? templateDefaults.roleColor || '' : ''), 'color');
 	const bioColorProps = getColorProps(bioColor, 'color');
-	const socialColorProps = getColorProps(socialColor || (isJimara ? 'contrast' : ''), 'color');
+	const socialColorProps = getColorProps(socialColor || (isHavsula ? 'base' : isJimara ? 'contrast' : ''), 'color');
 	const cardBgProps = getColorProps(cardBackgroundColor || ((isJimara || isNuptse) ? templateDefaults.cardBackgroundColor || '' : ''), 'background');
 	const tagBgProps = getColorProps(tagBackgroundColor, 'background');
 	const tagTextColorProps = getColorProps(tagTextColor, 'color');
@@ -270,7 +273,7 @@ export default function TeamSectionEdit({ attributes, setAttributes }: EditProps
 				cardBorderRadius: effectiveCardBorderRadius,
 				edgeFadeColor,
 			}),
-				...(isNuptse || cardTemplate === 'platons' ? { '--nextora-team-preview-grid-columns': String(editorGridColumns) } : {}),
+				...(isNuptse || isHavsula || cardTemplate === 'platons' ? { '--nextora-team-preview-grid-columns': String(editorGridColumns) } : {}),
 			...sectionBgProps.style,
 		} as CSSProperties,
 	});
@@ -460,7 +463,7 @@ export default function TeamSectionEdit({ attributes, setAttributes }: EditProps
 						<RadioControl
 							label={__('Photo aspect ratio', 'nextora')}
 							selected={effectivePhotoAspectRatio}
-							options={photoAspectRatioOptions}
+							options={photoAspectRatioOptions.filter((option) => isHavsula || option.value !== '4/5')}
 							onChange={(v) =>
 								setAttributes({ photoAspectRatio: (v as TeamSectionAttributes['photoAspectRatio']) ?? '3/4' })
 							}
@@ -1085,7 +1088,7 @@ export default function TeamSectionEdit({ attributes, setAttributes }: EditProps
 														{member.role}
 													</p>
 												) : null}
-												{!isJimara && !isNuptse && cardTemplate !== 'overlay-social' && cardTemplate !== 'template-03' && member.tags.length > 0 && (
+												{!isHavsula && !isJimara && !isNuptse && cardTemplate !== 'overlay-social' && cardTemplate !== 'template-03' && member.tags.length > 0 && (
 													<div className="nextora-team-section__card-tags">
 														{member.tags.map((tag) =>
 															tag ? (
@@ -1100,7 +1103,7 @@ export default function TeamSectionEdit({ attributes, setAttributes }: EditProps
 														)}
 													</div>
 												)}
-												{!isJimara && !isNuptse && cardTemplate !== 'overlay-social' && cardTemplate !== 'template-03' && member.bio ? (
+												{!isHavsula && !isJimara && !isNuptse && cardTemplate !== 'overlay-social' && cardTemplate !== 'template-03' && member.bio ? (
 													<p
 														className={`nextora-team-section__card-bio ${bioColorProps.className}`.trim()}
 														style={bioColorProps.style}
@@ -1108,7 +1111,7 @@ export default function TeamSectionEdit({ attributes, setAttributes }: EditProps
 														{member.bio}
 													</p>
 												) : null}
-												{(cardTemplate === 'template-03' || isJimara) && member.showSocialLinks && member.socialLinks.length > 0 && (
+												{(cardTemplate === 'template-03' || isJimara || isHavsula) && member.showSocialLinks && member.socialLinks.length > 0 && (
 													<div className="nextora-team-section__card-social">
 														{member.socialLinks.map((link, lIdx) => (
 															<span

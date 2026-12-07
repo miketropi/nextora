@@ -489,8 +489,9 @@ if ( ! function_exists( 'nextora_event_tec_render_image_html' ) ) {
 nextora_event_tec_enqueue_view_script();
 
 $template     = isset( $attributes['template'] ) ? (string) $attributes['template'] : 'default';
+$is_havsula   = 'template-havsula' === $template;
 $is_template1 = in_array( $template, array( 'template1', 'template5' ), true );
-$is_template2 = 'template2' === $template;
+$is_template2 = 'template2' === $template || $is_havsula;
 $is_template3 = 'template3' === $template;
 
 // ── Query events from The Events Calendar ──
@@ -809,6 +810,9 @@ foreach ( $css_vars as $key => $value ) {
 $inline_style = implode( ';', $style_parts );
 
 $wrapper_classes = array( 'nextora-event', 'nextora-event-tec' );
+if ( $is_havsula ) {
+	$wrapper_classes[] = 'nextora-event--template-havsula';
+}
 if ( 'template5' === $template ) {
 	$wrapper_classes[] = 'nextora-event--template5';
 }
@@ -1628,6 +1632,90 @@ if ( ! function_exists( 'nextora_event_tec_render_template3_item' ) ) {
 	}
 }
 
+if ( ! function_exists( 'nextora_event_tec_render_havsula_item' ) ) {
+	/**
+	 * Havsula card; shares the existing TEC query and carousel controls.
+	 *
+	 * @param array<string, mixed> $event       Event data.
+	 * @param array<string, mixed> $attrs       Block options.
+	 * @param string               $placeholder Image fallback.
+	 */
+	function nextora_event_tec_render_havsula_item( array $event, array $attrs, string $placeholder ): string {
+		$id = (int) $event['id'];
+		$title = (string) $event['title'];
+		$link = (string) $event['linkUrl'];
+		$bg = nextora_event_tec_get_color_props( (string) ( $attrs['cardBackgroundColor'] ?? '' ) ?: 'base', 'background' );
+		$border = nextora_event_tec_get_color_props( (string) ( $attrs['cardBorderColor'] ?? '' ), 'border' );
+		$title_color = nextora_event_tec_get_color_props( (string) ( $attrs['titleColor'] ?? '' ) );
+		$title_size = nextora_event_tec_get_font_size_props( (string) ( $attrs['titleFontSize'] ?? '' ) ?: 'medium' );
+		$meta = nextora_event_tec_get_color_props( (string) ( $attrs['metaColor'] ?? '' ) ?: 'paragraph' );
+		$meta_size = nextora_event_tec_get_font_size_props( (string) ( $attrs['metaFontSize'] ?? '' ) ?: 'small' );
+		$icons = nextora_event_tec_get_color_props( (string) ( $attrs['metaIconColor'] ?? '' ) ?: 'contrast' );
+		$category_text = nextora_event_tec_get_color_props( (string) ( $attrs['havsulaCategoryColor'] ?? '' ) ?: 'base' );
+		$category_bg = nextora_event_tec_get_color_props( (string) ( $attrs['havsulaCategoryBackgroundColor'] ?? '' ) ?: 'primary', 'background' );
+		$terms = ( $attrs['havsulaShowCategories'] ?? true ) ? get_the_terms( $id, 'tribe_events_cat' ) : false;
+		$venue = (int) get_post_meta( $id, '_EventVenueID', true );
+		$city = $venue > 0 ? (string) get_post_meta( $venue, '_VenueCity', true ) : '';
+		$zip = $venue > 0 ? (string) get_post_meta( $venue, '_VenueZip', true ) : '';
+		$country = $venue > 0 ? (string) get_post_meta( $venue, '_VenueCountry', true ) : '';
+		$location = trim( ( '' !== $city ? $city : (string) $event['location'] ) . ( '' !== $zip ? ', ' . $zip : '' ) . ' ' . $country );
+		$start = function_exists( 'tribe_get_start_date' ) ? (string) tribe_get_start_date( $id, false, 'M j, Y' ) : trim( (string) $event['month'] . ' ' . (string) $event['day'] . ', ' . (string) $event['year'] );
+		$end_raw = (string) get_post_meta( $id, '_EventEndDate', true );
+		$end_datetime = '' !== $end_raw ? date_create_immutable( $end_raw, wp_timezone() ) : false;
+		$end = false !== $end_datetime ? wp_date( 'M j, Y', $end_datetime->getTimestamp(), wp_timezone() ) : '';
+		$date = $start;
+		if ( '' !== $end && $end !== $start ) {
+			$start = function_exists( 'tribe_get_start_date' ) ? (string) tribe_get_start_date( $id, false, 'M j' ) : trim( (string) $event['month'] . ' ' . (string) $event['day'] );
+			$date = $start . ' – ' . $end;
+		}
+		$image = (int) $event['imageId'] > 0 ? wp_get_attachment_image( (int) $event['imageId'], 'large', false, array( 'alt' => (string) $event['imageAlt'] ?: $title, 'loading' => 'lazy', 'class' => 'nextora-event__thumb-img' ) ) : '';
+		if ( ! is_string( $image ) || '' === $image ) {
+			$image = nextora_event_tec_render_image_html( 0, (string) $event['imageUrl'], (string) $event['imageAlt'], $title, $placeholder );
+		}
+		$desc_size = nextora_event_tec_get_font_size_props( (string) ( $attrs['descriptionFontSize'] ?? '' ) ?: 'small' );
+		$desc_color = nextora_event_tec_get_color_props( (string) ( $attrs['compactDescriptionColor'] ?? '' ) );
+		$button_bg = nextora_event_tec_get_color_props( (string) ( $attrs['registerBackgroundColor'] ?? '' ), 'background' );
+		$button_text = nextora_event_tec_get_color_props( (string) ( $attrs['registerTextColor'] ?? '' ) );
+		$button_border = nextora_event_tec_get_color_props( (string) ( $attrs['registerBorderColor'] ?? '' ), 'border' );
+		$hover_classes = '';
+		foreach ( array( 'registerHoverTextColor', 'registerHoverBackgroundColor', 'registerHoverBorderColor' ) as $key ) {
+			if ( ! empty( $attrs[ $key ] ) ) {
+				$hover_classes .= ' has-havsula-' . $key;
+			}
+		}
+		ob_start();
+		?>
+		<div class="swiper-slide">
+			<article class="nextora-event__havsula-card <?php echo esc_attr( $bg['class'] . $hover_classes ); ?>" style="<?php echo esc_attr( $bg['style'] . $border['style'] ); ?>">
+				<?php if ( $attrs['showImage'] ?? true ) : ?>
+					<div class="nextora-event__havsula-media"><a href="<?php echo esc_url( $link ); ?>"><?php echo $image; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress attachment markup.?></a></div>
+				<?php endif; ?>
+				<?php if ( is_array( $terms ) && array() !== $terms ) : ?>
+					<div class="nextora-event__havsula-categories <?php echo esc_attr( $meta_size['class'] ); ?>" style="<?php echo esc_attr( $meta_size['style'] ); ?>">
+						<?php foreach ( $terms as $term ) : ?>
+							<?php $term_link = get_term_link( $term ); if ( is_wp_error( $term_link ) ) { continue; } ?>
+							<a href="<?php echo esc_url( $term_link ); ?>" class="<?php echo esc_attr( $category_text['class'] . ' ' . $category_bg['class'] ); ?>" style="<?php echo esc_attr( $category_text['style'] . $category_bg['style'] ); ?>"><?php echo esc_html( $term->name ); ?></a>
+						<?php endforeach; ?>
+					</div>
+				<?php endif; ?>
+				<div class="nextora-event__havsula-body">
+					<h4 class="nextora-event__havsula-title <?php echo esc_attr( $title_color['class'] . ' ' . $title_size['class'] ); ?>" style="<?php echo esc_attr( $title_color['style'] . $title_size['style'] ); ?>"><a href="<?php echo esc_url( $link ); ?>"><?php echo esc_html( $title ); ?></a></h4>
+					<div class="nextora-event__havsula-meta <?php echo esc_attr( $meta['class'] . ' ' . $meta_size['class'] ); ?>" style="<?php echo esc_attr( $meta['style'] . $meta_size['style'] ); ?>">
+						<?php if ( ( $attrs['showLocation'] ?? true ) && '' !== $location ) : ?><p class="nextora-event__havsula-location"><?php echo nextora_event_tec_detail_icon( 'map-pin', $icons ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped?><span><?php echo esc_html( $location ); ?></span></p><?php endif; ?>
+						<?php if ( $attrs['showDate'] ?? true ) : ?><p class="nextora-event__havsula-date"><?php echo nextora_event_tec_detail_icon( 'clock', $icons ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped?><span><?php echo esc_html( $date ); ?></span></p><?php endif; ?>
+						<?php if ( ( $attrs['showTime'] ?? true ) && '' !== (string) $event['time'] ) : ?><p><?php echo esc_html( (string) $event['time'] ); ?></p><?php endif; ?>
+						<?php if ( ( $attrs['showOrganizer'] ?? true ) && '' !== (string) $event['organizer'] ) : ?><p><?php echo esc_html( (string) $event['organizer'] ); ?></p><?php endif; ?>
+					</div>
+					<?php if ( $attrs['showDescription'] ?? true ) : ?><p class="nextora-event__havsula-description <?php echo esc_attr( $desc_color['class'] . ' ' . $desc_size['class'] ); ?>" style="<?php echo esc_attr( $desc_color['style'] . $desc_size['style'] ); ?>"><?php echo esc_html( (string) $event['description'] ); ?></p><?php endif; ?>
+					<?php if ( $attrs['showRegisterButton'] ?? true ) : ?><a class="nextora-event__havsula-register wp-element-button <?php echo esc_attr( $button_bg['class'] . ' ' . $button_text['class'] ); ?>" style="<?php echo esc_attr( $button_bg['style'] . $button_text['style'] . $button_border['style'] ); ?>" href="<?php echo esc_url( $link ); ?>"><?php echo nextora_event_tec_calendar_icon( (string) ( $attrs['registerButtonIcon'] ?? 'calendar-days' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped?><?php echo esc_html( (string) ( $attrs['registerButtonText'] ?? __( 'Register', 'nextora' ) ) ); ?></a><?php endif; ?>
+				</div>
+			</article>
+		</div>
+		<?php
+		return (string) ob_get_clean();
+	}
+}
+
 if ( $is_template1 ) {
 	// --- Template 1: Slider ---
 	$slide_count = count( $events );
@@ -1716,10 +1804,12 @@ if ( $is_template1 ) {
 		$edge_overlay_html,
 		$pagination_html,
 	);
-} elseif ( 'template2' === $template ) {
+} elseif ( $is_template2 ) {
 	$items_html = '';
 	foreach ( $events as $event ) {
-		$item = nextora_event_tec_render_template2_item( $event, $placeholder_url, $show_register, $default_register, $title_color_props, $card_props, $reg_btn_props, $date_props, $meta_props, $title_font_size, $description_font_size );
+		$item = $is_havsula
+			? nextora_event_tec_render_havsula_item( $event, $attributes, $placeholder_url )
+			: nextora_event_tec_render_template2_item( $event, $placeholder_url, $show_register, $default_register, $title_color_props, $card_props, $reg_btn_props, $date_props, $meta_props, $title_font_size, $description_font_size );
 		if ( '' !== $item ) {
 			$items_html .= $item;
 		}

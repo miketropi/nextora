@@ -1810,3 +1810,109 @@
 		display: block;
 	}
 }
+/* Havsula-only card geometry; existing TEC query, Swiper and controls are reused. */
+.nextora-event--template-havsula .nextora-event__swiper {
+	/* Reserve space for the card shadow without moving or resizing the cards. */
+	padding: 30px !important;
+	margin: -30px;
+}
+@media (max-width: 1023px) {
+	.nextora-event--template-havsula .nextora-event__swiper {
+		/* Stay inside the narrow slide gap so adjacent slides do not peek through. */
+		padding-inline: 15px !important;
+		margin-inline: -15px;
+	}
+}
+.nextora-event--template-havsula .nextora-event__havsula-card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	height: 100%;
+	min-width: 0;
+	border: 1px solid var(--nextora-event-card-border-color, transparent);
+	box-shadow: 0 8px 30px rgb(from var(--wp--preset--color--contrast) r g b / 0.05);
+}
+.nextora-event--template-havsula .nextora-event__havsula-media {
+	aspect-ratio: 10 / 7;
+	overflow: hidden;
+	border-radius: 0 0 50% 50% / 0 0 14% 14%;
+}
+.nextora-event--template-havsula .nextora-event__havsula-media a,
+.nextora-event--template-havsula .nextora-event__havsula-media img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.nextora-event--template-havsula .nextora-event__havsula-categories {
+	position: absolute;
+	top: 10px;
+	left: 0;
+	right: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	z-index: 1;
+	font-weight: 700;
+	line-height: 1.2;
+	text-transform: uppercase;
+}
+.nextora-event--template-havsula .nextora-event__havsula-card:not(:has(.nextora-event__havsula-media)) .nextora-event__havsula-categories {
+	position: relative;
+	inset: auto;
+	padding: 10px;
+}
+.nextora-event--template-havsula .nextora-event__havsula-categories a {
+	padding: 4px 8px;
+	text-decoration: none;
+}
+.nextora-event--template-havsula .nextora-event__havsula-body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	align-items: center;
+	padding: 24px 20px 30px;
+	text-align: center;
+}
+.nextora-event--template-havsula .nextora-event__havsula-title {
+	margin: 0 0 14px;
+	line-height: 1.2;
+	font-weight: 700;
+}
+.nextora-event--template-havsula .nextora-event__havsula-title a {
+	color: inherit;
+	text-decoration: none;
+}
+.nextora-event--template-havsula .nextora-event__havsula-meta {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	font-weight: 600;
+	letter-spacing: 0.025em;
+	text-transform: uppercase;
+	line-height: 1.4;
+}
+.nextora-event--template-havsula .nextora-event__havsula-meta p {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	margin: 0;
+	color: inherit;
+	font-size: inherit;
+}
+.nextora-event--template-havsula .nextora-event__havsula-description { margin: 16px 0 0; }
+.nextora-event--template-havsula .nextora-event__havsula-register {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: 20px;
+}
+.nextora-event--template-havsula a:focus-visible {
+	outline: 2px solid var(--wp--preset--color--primary);
+	outline-offset: 3px;
+}
+.nextora-event--template-havsula .has-havsula-registerHoverTextColor .nextora-event__havsula-register:is(:hover, :focus-visible) { color: var(--nextora-event-register-hover-text-color) !important; }
+.nextora-event--template-havsula .has-havsula-registerHoverBackgroundColor .nextora-event__havsula-register:is(:hover, :focus-visible) { background: var(--nextora-event-register-hover-bg) !important; }
+.nextora-event--template-havsula .has-havsula-registerHoverBorderColor .nextora-event__havsula-register:is(:hover, :focus-visible) { border-color: var(--nextora-event-register-hover-border-color) !important; }

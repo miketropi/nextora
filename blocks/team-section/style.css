@@ -1,6 +1,82 @@
 @import './taboche-card.css';
 @import './platons-card.css';
 
+/* Havsula uses the existing member, social links, popup and grid/carousel markup. */
+.wp-block-nextora-flexbox[style*="box-shadow:"]:has(> .nextora-team-section--template-template-havsula) {
+	/* The demo shadow belongs to the padded white frame, not individual members.
+	   Override its saved preset without changing the shared WordPress preset. */
+	box-shadow: 0 20px 50px rgb(from var(--wp--preset--color--contrast) r g b / 0.12) !important;
+}
+.nextora-team-section--template-template-havsula .nextora-team-section__card {
+	position: relative;
+	box-sizing: border-box;
+	display: block;
+	border: 0;
+}
+.nextora-team-section--template-template-havsula .nextora-team-section__card-photo {
+	aspect-ratio: var(--nextora-team-photo-aspect, 4/5);
+}
+.nextora-team-section--template-template-havsula .nextora-team-section__card-photo::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: linear-gradient(to bottom, transparent 35%, var(--wp--preset--color--contrast) 80%);
+}
+.nextora-team-section--template-template-havsula .nextora-team-section__card-body {
+	position: absolute;
+	inset: auto 0 0;
+	z-index: 1;
+	padding: 24px 16px;
+	align-items: center;
+	text-align: center;
+}
+.nextora-team-section--template-template-havsula .nextora-team-section__card-name {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	margin: 0 0 8px;
+	line-height: 1.3;
+	font-weight: 700;
+}
+.nextora-team-section--template-template-havsula .nextora-team-section__card-name::before {
+	content: '';
+	flex: 0 0 8px;
+	height: 20px;
+	background: var(--wp--preset--color--primary);
+}
+.nextora-team-section--template-template-havsula .nextora-team-section__card-role {
+	margin: 0 0 16px !important;
+	opacity: 1;
+	line-height: 1.5;
+}
+.nextora-team-section--template-template-havsula .nextora-team-section__card-social {
+	display: flex;
+	justify-content: center;
+	gap: 16px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+.nextora-team-section--template-template-havsula .nextora-team-section__card-social-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	text-decoration: none;
+}
+.nextora-team-section--template-template-havsula .nextora-team-section__card-social-icon svg {
+	display: block;
+	width: 18px;
+	height: 18px;
+}
+.nextora-team-section--template-template-havsula .nextora-team-section__card-social-icon:focus-visible {
+	outline: 2px solid var(--wp--preset--color--primary);
+	outline-offset: 2px;
+}
+
 /**
  * Our Team section — front-end styles.
  */
