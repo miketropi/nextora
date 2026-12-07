@@ -2242,3 +2242,60 @@ a.nextora-blc__card-cat:focus-visible {
 		display: block;
 	}
 }
+
+/* Template 11 — Gracewell journal. */
+.nextora-blog-list-carousel--template-template-11 .nextora-blc__gracewell-media {
+	position: relative;
+}
+
+.nextora-blog-list-carousel--template-template-11 .nextora-blc__card-image {
+	margin: 0;
+}
+
+.nextora-blog-list-carousel--template-template-11 .nextora-blc__gracewell-date {
+	display: grid;
+	inline-size: 4.5rem;
+	block-size: 4.5rem;
+	place-content: center;
+	justify-items: center;
+	background: var(--wp--preset--color--dark, var(--wp--preset--color--contrast));
+	color: var(--nextora-blc-meta-color, var(--wp--preset--color--secondary));
+	font-weight: 600;
+	text-transform: uppercase;
+}
+
+.nextora-blog-list-carousel--template-template-11 .nextora-blc__gracewell-media > .nextora-blc__gracewell-date {
+	position: absolute;
+	inset-inline-start: var(--wp--preset--spacing--10);
+	inset-block-end: var(--wp--preset--spacing--10);
+	pointer-events: none;
+}
+
+.nextora-blog-list-carousel--template-template-11 .nextora-blc__card-body {
+	gap: var(--wp--preset--spacing--10);
+	padding-block-start: calc(var(--nextora-blc-card-padding, 0px) + var(--wp--preset--spacing--10));
+}
+
+.nextora-blog-list-carousel--template-template-11 .nextora-blc__card .nextora-blc__card-title {
+	margin: 0;
+}
+
+.nextora-blog-list-carousel--template-template-11 .nextora-blc__card-title a:is(:hover, :focus-visible) {
+	text-decoration: underline;
+}
+
+.nextora-blog-list-carousel--template-template-11 .nextora-blc__card .nextora-blc__card-excerpt {
+	margin: 0 !important;
+}
+
+@media (max-width: 1023px) {
+	.nextora-blog-list-carousel--template-template-11.nextora-blog-list-carousel--grid-active .swiper-wrapper {
+		grid-template-columns: repeat(min(2, var(--nextora-blc-grid-cols, 3)), minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 639px) {
+	.nextora-blog-list-carousel--template-template-11.nextora-blog-list-carousel--grid-active .swiper-wrapper {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

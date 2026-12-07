@@ -207,7 +207,7 @@ const layoutModeOptions = [
 
 export default function BlogListCarouselEdit({ attributes, setAttributes }: EditProps) {
 	// Resolve template-dependent defaults without swallowing explicit false/zero values.
-	if (attributes.cardTemplate === 'template-8' || attributes.cardTemplate === 'template-9' || attributes.cardTemplate === 'template-10') {
+	if (attributes.cardTemplate === 'template-8' || attributes.cardTemplate === 'template-9' || attributes.cardTemplate === 'template-10' || attributes.cardTemplate === 'template-11') {
 		attributes = { ...getTemplateDefaultAttributes(attributes.cardTemplate), ...attributes };
 	}
 	const colorPalette = useThemeColorPalette();
@@ -285,6 +285,7 @@ export default function BlogListCarouselEdit({ attributes, setAttributes }: Edit
 	} = attributes;
 
 	const cardTemplate = normalizeCardTemplate(cardTemplateRaw);
+	const isGracewellGrid = cardTemplate === 'template-11' && layoutMode === 'grid';
 	const templateOptions = BLOG_LIST_TEMPLATE_OPTIONS.map((option) => ({
 		label: __(option.labelKey, 'nextora'),
 		value: option.value,
@@ -597,10 +598,10 @@ export default function BlogListCarouselEdit({ attributes, setAttributes }: Edit
 							/>
 							<RangeControl
 								label={__('Title line clamp', 'nextora')}
-								value={titleLineClamp}
+								value={cardTemplate === 'template-11' ? Math.min(titleLineClamp, 2) : titleLineClamp}
 								onChange={(v) => setAttributes({ titleLineClamp: v ?? 2 })}
 								min={1}
-								max={4}
+								max={cardTemplate === 'template-11' ? 2 : 4}
 							/>
 						</>
 					)}
@@ -643,7 +644,7 @@ export default function BlogListCarouselEdit({ attributes, setAttributes }: Edit
 						checked={showDate}
 						onChange={(v) => setAttributes({ showDate: v })}
 					/>
-					{showDate && (
+					{showDate && cardTemplate !== 'template-11' && (
 						<TextControl
 							label={__('Date format', 'nextora')}
 							value={dateFormat}
@@ -713,13 +714,12 @@ export default function BlogListCarouselEdit({ attributes, setAttributes }: Edit
 					}}
 				/>
 					<SelectControl
-						label={__('Desktop layout', 'nextora')}
+						label={cardTemplate === 'template-11' ? __('Layout mode', 'nextora') : __('Desktop layout', 'nextora')}
 						help={
 							layoutMode === 'grid'
-								? __(
-										'Desktop shows a grid; tablet and mobile use a carousel.',
-										'nextora',
-									)
+								? cardTemplate === 'template-11'
+									? __('The grid adjusts its columns to the available width.', 'nextora')
+									: __('Desktop shows a grid; tablet and mobile use a carousel.', 'nextora')
 								: __(
 										'All screen sizes use a carousel.',
 										'nextora',
@@ -795,6 +795,7 @@ export default function BlogListCarouselEdit({ attributes, setAttributes }: Edit
 			</PanelBody>
 
 				{/* ── Carousel Settings ── */}
+					{!isGracewellGrid && (
 				<PanelBody title={layoutMode === 'grid' ? __('Carousel (tablet & mobile)', 'nextora') : __('Carousel Settings', 'nextora')} initialOpen={false}>
 					{layoutMode === 'carousel' ? (
 						<RangeControl
@@ -866,9 +867,10 @@ export default function BlogListCarouselEdit({ attributes, setAttributes }: Edit
 						onChange={(v) => setAttributes({ grabCursor: v })}
 					/>
 				</PanelBody>
+				)}
 
 				{/* ── Autoplay ── */}
-				{!((cardTemplate === 'template-2' || cardTemplate === 'template-4') && layoutMode === 'grid') && (
+				{!isGracewellGrid && !((cardTemplate === 'template-2' || cardTemplate === 'template-4') && layoutMode === 'grid') && (
 				<PanelBody title={__('Autoplay', 'nextora')} initialOpen={false}>
 					<ToggleControl
 						label={__('Enable autoplay', 'nextora')}
@@ -896,7 +898,7 @@ export default function BlogListCarouselEdit({ attributes, setAttributes }: Edit
 				)}
 
 				{/* ── Pagination & Arrows ── */}
-				{!((cardTemplate === 'template-2' || cardTemplate === 'template-4') && layoutMode === 'grid') && (
+				{!isGracewellGrid && !((cardTemplate === 'template-2' || cardTemplate === 'template-4') && layoutMode === 'grid') && (
 				<PanelBody title={__('Pagination & Arrows', 'nextora')} initialOpen={false}>
 					<ToggleControl
 						label={__('Show pagination dots', 'nextora')}

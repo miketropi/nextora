@@ -529,7 +529,7 @@ foreach ( $raw_events as $index => $item ) {
 	);
 }
 
-if ( array() === $events ) {
+if ( array() === $events && 'template8' !== $template ) {
 	$events = array(
 		array(
 			'id'                 => '1',
@@ -561,6 +561,20 @@ if ( 'template6' === $template ) {
 
 if ( 'template4' === $template ) {
 	echo nextora_event_render_compact_list( $events, $attributes, 'nextora_event_get_color_props', 'nextora_event_resolve_color' );
+	return;
+}
+
+if ( 'template8' === $template ) {
+	require_once __DIR__ . '/awakenur-grid.php';
+	nextora_event_render_awakenur_grid(
+		$events,
+		$attributes,
+		'nextora_event_get_color_props',
+		'nextora_event_render_image_html',
+		'nextora_event_detail_icon',
+		'nextora_event_register_arrow_icon',
+		nextora_event_placeholder_image_url(),
+	);
 	return;
 }
 

@@ -1,4 +1,5 @@
 .wp-block-nextora-upcoming-event {
+  container: nextora-upcoming-event / inline-size;
   flex: 1 1 0%;
   min-width: 0;
 }
@@ -104,7 +105,8 @@
 .nextora-upcoming-event__countdown {
   display: grid;
   grid-template-columns: repeat(4, minmax(max-content, 1fr));
-  --nextora-event-unit-gap: clamp(var(--wp--preset--spacing--10), 3vw, var(--wp--preset--spacing--40));
+  --nextora-event-countdown-size: calc(var(--nextora-event-display-size) * 0.9);
+  --nextora-event-unit-gap: clamp(var(--wp--preset--spacing--10), 2.6cqi, var(--wp--preset--spacing--40));
   column-gap: var(--nextora-event-unit-gap);
   inline-size: fit-content;
   min-inline-size: min(100%, 18.5em);
@@ -115,7 +117,7 @@
 .nextora-upcoming-event__unit {
   position: relative;
   display: grid;
-  grid-template-rows: var(--nextora-event-display-size) auto;
+  grid-template-rows: var(--nextora-event-countdown-size) auto;
   place-items: center;
   min-inline-size: 0;
 }
@@ -127,6 +129,7 @@
 
 .nextora-upcoming-event__number {
   align-self: center;
+  font-size: var(--nextora-event-countdown-size);
 }
 
 .nextora-upcoming-event__separator {
@@ -148,30 +151,63 @@
   overflow-wrap: anywhere;
 }
 
-@media (768px <= width < 1200px) {
+@container nextora-upcoming-event (min-width: 52rem) {
+  .nextora-upcoming-event__layout {
+    flex-wrap: nowrap;
+    column-gap: clamp(var(--wp--preset--spacing--10), 2.5cqi, var(--wp--preset--spacing--30));
+  }
+
   .nextora-upcoming-event__intro {
-    flex-basis: 100%;
+    column-gap: inherit;
+  }
+
+  .nextora-upcoming-event__countdown {
+    min-inline-size: min(18.5em, calc(50cqi - 2.5 * var(--wp--preset--spacing--50)));
+  }
+
+  .nextora-upcoming-event__link {
+    max-inline-size: 24cqi;
   }
 }
 
-@media (max-width: 767px) {
+@container nextora-upcoming-event (38rem <= width < 52rem) {
+  .nextora-upcoming-event__intro {
+    flex-basis: 100%;
+  }
+
+  .nextora-upcoming-event__countdown {
+    min-inline-size: min(18.5em, 62cqi);
+  }
+}
+
+@container nextora-upcoming-event (width < 38rem) {
   .nextora-upcoming-event__layout {
     flex-direction: column;
     align-items: stretch;
+    row-gap: var(--wp--preset--spacing--10);
   }
 
   .nextora-upcoming-event__countdown {
     --nextora-event-unit-gap: calc(var(--wp--preset--spacing--10) / 1.5);
-    --nextora-event-display-size: min(var(--wp--preset--font-size--large), 9vw);
-    inline-size: 100%;
-    max-inline-size: 24rem;
+    --nextora-event-display-size: min(var(--wp--preset--font-size--large), 10cqi);
   }
 
   .nextora-upcoming-event__intro {
+    align-items: flex-start;
     gap: var(--wp--preset--spacing--10);
   }
 
-  .nextora-upcoming-event__link {
-    align-self: flex-start;
+  .nextora-upcoming-event__date {
+    --nextora-event-display-size: min(var(--wp--preset--font-size--large), 10cqi);
+    --nextora-event-tile-size: clamp(
+      calc(3.5 * var(--wp--preset--spacing--10)),
+      18cqi,
+      calc(5 * var(--wp--preset--spacing--10))
+    );
+  }
+
+  :is(.nextora-upcoming-event__countdown, .nextora-upcoming-event__link) {
+    box-sizing: border-box;
+    inline-size: min(100%, 24rem);
   }
 }

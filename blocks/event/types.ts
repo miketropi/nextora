@@ -58,6 +58,8 @@ export interface EventAttributes extends ChangtseOptions {
 	paginationColor: string;
 	paginationActiveColor: string;
 	enableScrollAnimation: boolean;
+	enableCardScrollAnimation?: boolean;
+	cardScrollAnimationStyle?: 'default' | 'sequential';
 	enableAnimation?: boolean;
 	animationStyle?: 'sequential' | 'default';
 	autoplay: boolean;

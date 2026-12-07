@@ -6,6 +6,12 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Swiper from 'swiper';
 import type { Swiper as SwiperInstance } from 'swiper';
 import { A11y, Autoplay, Keyboard, Navigation, Pagination } from 'swiper/modules';
+import {
+	SEQUENTIAL_REVEAL_DISTANCE,
+	SEQUENTIAL_REVEAL_DURATION_MS,
+	SEQUENTIAL_REVEAL_GSAP_EASE,
+	SEQUENTIAL_REVEAL_STAGGER_MS,
+} from '../../resources/ts/lib/sequential-reveal';
 import 'swiper/css';
 import 'swiper/css/navigation';
 import 'swiper/css/pagination';
@@ -181,6 +187,8 @@ function initSequentialReveal(
 		return;
 	}
 
+	const isGracewell = section.classList.contains('nextora-blog-list-carousel--template-template-11');
+	const distance = isGracewell ? SEQUENTIAL_REVEAL_DISTANCE : 14;
 	let played = false;
 	let readyCheck = 0;
 
@@ -213,18 +221,12 @@ function initSequentialReveal(
 				return;
 			}
 
-			// Pre-set matching 14px subtle displacement (same as menu-item & box-icon standard)
-			if (header) {
-				gsap.set(header, { opacity: 0, y: 14, force3D: true });
-			}
-			if (cards.length > 0) {
-				gsap.set(cards, { opacity: 0, y: 14, force3D: true });
-			}
+			gsap.set(targets, { opacity: 0, y: distance, force3D: true });
 			section.classList.remove('nextora-blog-list-carousel--reveal-pending');
 
 			const gen = nextRevealGen(section);
 			const timeline = gsap.timeline({
-				defaults: { ease: 'power3.out' },
+				defaults: { ease: isGracewell ? SEQUENTIAL_REVEAL_GSAP_EASE : 'power3.out' },
 				onComplete: () => {
 					if (getRevealGen(section) !== gen) return;
 					gsap.set(targets, { opacity: 1, y: 0, clearProps: 'transform' });
@@ -233,7 +235,7 @@ function initSequentialReveal(
 			});
 
 			if (header) {
-				timeline.to(header, { opacity: 1, y: 0, duration: 0.38 }, 0);
+				timeline.to(header, { opacity: 1, y: 0, duration: isGracewell ? 0.8 : 0.38 }, 0);
 			}
 
 			if (cards.length > 0) {
@@ -242,14 +244,34 @@ function initSequentialReveal(
 					{
 						opacity: 1,
 						y: 0,
-						duration: 0.38,
-						stagger: { each: 0.04, from: 'start' },
+						duration: isGracewell ? SEQUENTIAL_REVEAL_DURATION_MS / 1000 : 0.38,
+						stagger: { each: isGracewell ? SEQUENTIAL_REVEAL_STAGGER_MS / 1000 : 0.04, from: 'start' },
 					},
-					header ? 0.04 : 0,
+					header ? (isGracewell ? 0.2 : 0.04) : 0,
 				);
 			}
 		});
 	};
+
+	if (isGracewell && 'IntersectionObserver' in window) {
+		// Use the current position so layout shifts above the carousel cannot start it early.
+		const inset = Math.round(window.innerHeight * 0.28);
+		const start = (): void => {
+			observer.disconnect();
+			playReveal();
+		};
+		const observer = new IntersectionObserver(([entry]) => {
+			if (entry?.isIntersecting) start();
+		}, { rootMargin: `0px 0px -${inset}px 0px` });
+		observer.observe(section);
+
+		// On direct fragment navigation, the browser can position the page after initialization.
+		window.setTimeout(() => {
+			const rect = section.getBoundingClientRect();
+			if (rect.top <= window.innerHeight - inset && rect.bottom > 0) start();
+		}, 400);
+		return;
+	}
 
 	window.setTimeout(() => {
 		if (played || section.classList.contains('nextora-blog-list-carousel--reveal-ready')) return;

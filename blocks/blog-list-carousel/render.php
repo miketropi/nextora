@@ -351,6 +351,20 @@ if ( ! function_exists( 'nextora_blc_get_template_defaults' ) ) {
 	 * @return array<string, mixed>
 	 */
 	function nextora_blc_get_template_defaults( string $template ): array {
+		if ( 'template-11' === $template ) {
+			return array(
+				'layoutMode' => 'grid', 'postsPerPage' => 3, 'gridColumns' => 3,
+				'gridColumnGap' => 32, 'gridRowGap' => 32,
+				'slidesPerView' => 3, 'slidesPerViewTablet' => 2, 'slidesPerViewMobile' => 1,
+				'showImage' => true, 'imageAspectRatio' => '4-3', 'imageBorderRadius' => 0,
+				'cardBorderRadius' => 0, 'cardPadding' => 0, 'showTitle' => true,
+				'titleFontSize' => 'medium', 'titleLineClamp' => 2, 'showExcerpt' => true,
+				'excerptFontSize' => 'base', 'cardTitleColor' => 'primary', 'cardExcerptColor' => 'paragraph',
+				'showDate' => true, 'showCategory' => false, 'showAuthor' => false, 'showReadMore' => false,
+				'cardLinkBehavior' => 'title-only', 'showArrows' => false, 'showPagination' => false,
+				'arrowsDesktopDotsMobile' => false, 'autoplay' => false, 'loop' => false,
+			);
+		}
 		if ( 'template-10' === $template ) {
 			return array(
 				'layoutMode' => 'carousel', 'postsPerPage' => 6, 'slidesPerView' => 3,
@@ -597,7 +611,7 @@ if ( ! function_exists( 'nextora_blc_get_template_defaults' ) ) {
 
 // ── Normalize template & merge template defaults ──
 $card_template_raw = isset( $attributes['cardTemplate'] ) ? (string) $attributes['cardTemplate'] : 'default';
-$card_template     = in_array( $card_template_raw, array( 'template-7', 'template-8', 'template-9', 'template-10' ), true ) ? $card_template_raw : ( in_array( $card_template_raw, array( 'template-1', 'news-grid' ), true )
+$card_template     = in_array( $card_template_raw, array( 'template-7', 'template-8', 'template-9', 'template-10', 'template-11' ), true ) ? $card_template_raw : ( in_array( $card_template_raw, array( 'template-1', 'news-grid' ), true )
 	? 'template-1'
 	: ( in_array( $card_template_raw, array( 'template-2' ), true ) ? 'template-2'
 	: ( in_array( $card_template_raw, array( 'template-3', 'overlay-grid' ), true ) ? 'template-3'
@@ -606,9 +620,10 @@ $card_template     = in_array( $card_template_raw, array( 'template-7', 'templat
 	: ( in_array( $card_template_raw, array( 'template-6' ), true ) ? 'template-6' : 'default' ) ) ) ) ) );
 
 $template_defaults = nextora_blc_get_template_defaults( $card_template );
+$is_gracewell      = 'template-11' === $card_template;
 // These defaults moved out of block.json so Changtse options can serialize even
 // when they match the former generic defaults. Preserve older cards unchanged.
-if ( ! in_array( $card_template, array( 'template-8', 'template-9', 'template-10' ), true ) ) {
+if ( ! in_array( $card_template, array( 'template-8', 'template-9', 'template-10', 'template-11' ), true ) ) {
 	$attributes = array_merge(
 		array(
 			'gridColumnGap' => 24, 'gridRowGap' => 24, 'imageAspectRatio' => '4-3',
@@ -624,7 +639,7 @@ $parsed_attrs      = isset( $block ) && $block instanceof WP_Block && isset( $bl
 	? $block->parsed_block['attrs']
 	: array();
 $attributes        = array_merge( $template_defaults, $attributes, $parsed_attrs );
-if ( 'template-7' === $card_template ) {
+if ( 'template-7' === $card_template || $is_gracewell ) {
 	$attributes = array_merge( $attributes, $template_defaults, $parsed_attrs );
 }
 
@@ -778,7 +793,7 @@ $font_size_map = array(
 );
 $title_font_size = isset( $font_size_map[ $title_font_size_raw ] ) ? $font_size_map[ $title_font_size_raw ] : '';
 $title_font_size_css = '' !== $title_font_size ? 'var(--wp--preset--font-size--' . $title_font_size . ')' : '';
-$title_clamp     = isset( $attributes['titleLineClamp'] ) ? max( 1, min( 4, (int) $attributes['titleLineClamp'] ) ) : 2;
+$title_clamp     = max( 1, min( $is_gracewell ? 2 : 4, (int) ( $attributes['titleLineClamp'] ?? 2 ) ) );
 $show_excerpt    = ! isset( $attributes['showExcerpt'] ) || (bool) $attributes['showExcerpt'];
 $excerpt_font_size_raw = isset( $attributes['excerptFontSize'] ) && is_string( $attributes['excerptFontSize'] )
     ? sanitize_html_class( strtolower( trim( $attributes['excerptFontSize'] ) ) ) : '';
@@ -840,7 +855,7 @@ $layout_mode = isset( $attributes['layoutMode'] ) && in_array( $attributes['layo
 	? (string) $attributes['layoutMode']
 	: ( isset( $template_defaults['layoutMode'] ) ? (string) $template_defaults['layoutMode'] : 'carousel' );
 $grid_cols   = isset( $attributes['gridColumns'] ) ? max( 1, min( 6, (int) $attributes['gridColumns'] ) ) : (int) ( $template_defaults['gridColumns'] ?? 3 );
-$grid_min    = isset( $attributes['gridMinWidth'] ) ? max( 480, min( 1200, (int) $attributes['gridMinWidth'] ) ) : 981;
+$grid_min    = $is_gracewell ? 0 : max( 480, min( 1200, (int) ( $attributes['gridMinWidth'] ?? 981 ) ) );
 $grid_col_gap = isset( $attributes['gridColumnGap'] )
     ? max( 0, min( 60, (int) $attributes['gridColumnGap'] ) )
     : $gap;
@@ -1068,7 +1083,7 @@ while ( $query->have_posts() ) :
 
     // Title
     $title_html = '';
-	$title_tag  = 'h4';
+	$title_tag  = $is_gracewell ? 'h3' : 'h4';
 	$title_classes = 'nextora-blc__card-title';
 	if ( '' !== $title_font_size ) {
 		$title_classes .= ' has-' . sanitize_html_class( $title_font_size ) . '-font-size';
@@ -1293,7 +1308,7 @@ while ( $query->have_posts() ) :
         }
     } else {
         $meta_parts = array();
-        if ( $show_date ) {
+        if ( $show_date && ! $is_gracewell ) {
             $meta_parts[] = sprintf(
             	'<time class="nextora-blc__card-date" datetime="%s">%s</time>',
             	esc_attr( (string) get_the_date( 'c' ) ),
@@ -1414,7 +1429,26 @@ while ( $query->have_posts() ) :
 	$card_style_attr = '' !== $card_bg_props['style'] ? ' style="' . esc_attr( $card_bg_props['style'] ) . '"' : '';
 
     // Card wrapper
-	if ( 'template-10' === $card_template ) {
+	if ( $is_gracewell ) {
+		$date_tile = $show_date ? sprintf(
+			'<time class="nextora-blc__gracewell-date" datetime="%1$s"><span class="has-medium-font-size">%2$s</span><span class="has-small-font-size">%3$s</span></time>',
+			esc_attr( (string) get_the_date( DATE_W3C ) ),
+			esc_html( (string) get_the_date( 'd' ) ),
+			esc_html( (string) get_the_date( 'M' ) ),
+		) : '';
+		if ( '' !== $image_html ) {
+			$image_html = '<div class="nextora-blc__gracewell-media">' . $image_html . $date_tile . '</div>';
+		} else {
+			$card_body = $date_tile . $card_body;
+		}
+		$cards_html .= sprintf(
+			'<div class="swiper-slide"><article class="%1$s"%2$s>%3$s<div class="nextora-blc__card-body">%4$s</div></article></div>',
+			esc_attr( $card_class ),
+			$card_style_attr,
+			$image_html,
+			$card_body,
+		);
+	} elseif ( 'template-10' === $card_template ) {
 		$meta_items = array();
 		if ( $show_author ) {
 			$meta_items[] = sprintf(
