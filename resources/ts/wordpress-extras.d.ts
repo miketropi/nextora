@@ -7,6 +7,7 @@ declare module '@wordpress/server-side-render' {
 	interface ServerSideRenderProps {
 		block: string;
 		attributes?: Record<string, unknown>;
+		httpMethod?: 'GET' | 'POST';
 		EmptyResponsePlaceholder?: ComponentType;
 	}
 

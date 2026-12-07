@@ -4604,6 +4604,11 @@ body .wp-block-accordion-heading__toggle:hover .wp-block-accordion-heading__togg
     display: none;
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  [data-nextora-card-scroll-pending]:not(:focus-within) {
+    opacity: 0;
+  }
+}
 @layer components {
   .wp-block-nextora-hero-section .nextora-hero__grid--legacy,	.wp-block-nextora-hero-section.nextora-hero--legacy .nextora-hero__grid {
     grid-template-columns: 1fr;

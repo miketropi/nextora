@@ -1,6 +1,4 @@
-import type { BlogListCarouselAttributes } from './types';
-
-export type BlogListCardTemplate = 'default' | 'template-1' | 'template-2' | 'template-3' | 'template-4' | 'template-5' | 'template-6' | 'template-7' | 'template-8' | 'template-9' | 'template-10';
+import type { BlogListCardTemplate, BlogListCarouselAttributes } from './types';
 
 export const BLOG_LIST_TEMPLATE_OPTIONS: {
 	value: BlogListCardTemplate;
@@ -17,11 +15,12 @@ export const BLOG_LIST_TEMPLATE_OPTIONS: {
 	{ value: 'template-8', labelKey: 'Template 8 — Changtse' },
 	{ value: 'template-9', labelKey: 'Template 9 — Taboche News' },
 	{ value: 'template-10', labelKey: 'Template 10 — Jimara' },
+	{ value: 'template-11', labelKey: 'Template 11 - Gracewell' },
 ];
 
 export function normalizeCardTemplate(value: string | undefined): BlogListCardTemplate {
-	if (value === 'template-10') {
-		return 'template-10';
+	if (value === 'template-10' || value === 'template-11') {
+		return value;
 	}
 	if (value === 'template-8') {
 		return 'template-8';
@@ -76,6 +75,20 @@ export const RESET_COLOR_ATTRIBUTES: Partial<BlogListCarouselAttributes> = {
 export function getTemplateDefaultAttributes(
 	template: BlogListCardTemplate,
 ): Partial<BlogListCarouselAttributes> {
+	if (template === 'template-11') {
+		return {
+			layoutMode: 'grid', postsPerPage: 3, gridColumns: 3,
+			gridColumnGap: 32, gridRowGap: 32,
+			slidesPerView: 3, slidesPerViewTablet: 2, slidesPerViewMobile: 1,
+			showImage: true, imageAspectRatio: '4-3', imageBorderRadius: 0,
+			cardBorderRadius: 0, cardPadding: 0, showTitle: true,
+			titleFontSize: 'medium', titleLineClamp: 2, showExcerpt: true,
+			excerptFontSize: 'base', cardTitleColor: 'primary', cardExcerptColor: 'paragraph',
+			showDate: true, showCategory: false, showAuthor: false, showReadMore: false,
+			cardLinkBehavior: 'title-only', showArrows: false, showPagination: false,
+			arrowsDesktopDotsMobile: false, enableScrollAnimation: false, autoplay: false, loop: false,
+		};
+	}
 	if (template === 'template-10') {
 		return {
 			layoutMode: 'carousel', postsPerPage: 6, slidesPerView: 3,

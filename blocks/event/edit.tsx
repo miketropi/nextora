@@ -1,4 +1,7 @@
 import type { CSSProperties } from 'react';
+import { CardAnimationSettings } from './card-animation-settings';
+import { AwakenurSettings } from './awakenur-settings';
+import ServerSideRender from '@wordpress/server-side-render';
 import { useMemo, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import {
@@ -309,6 +312,7 @@ export default function EventEdit({ attributes, setAttributes }: EditProps) {
 		edgeFadeColor = '',
 	} = attributes;
 
+	const isAwakenur = template === 'template8';
 	const isTemplate7 = template === 'template7';
 	const isTemplate5 = template === 'template5';
 	const somoniTrack = useRef<HTMLDivElement>(null);
@@ -605,7 +609,7 @@ export default function EventEdit({ attributes, setAttributes }: EditProps) {
 				<PanelBody title={__('Template', 'nextora')} initialOpen>
 					<SelectControl
 						label={__('Layout template', 'nextora')}
-						value={template as 'default' | 'template1' | 'template2' | 'template3' | 'template4' | 'template5' | 'template6' | 'template7'}
+						value={template as 'default' | 'template1' | 'template2' | 'template3' | 'template4' | 'template5' | 'template6' | 'template7' | 'template8'}
 						options={[
 							{ label: __('Default — List', 'nextora'), value: 'default' as const },
 							{ label: __('Template 1 — Slider', 'nextora'), value: 'template1' as const },
@@ -615,6 +619,7 @@ export default function EventEdit({ attributes, setAttributes }: EditProps) {
 							{ label: __('Template 5 — Somoni Card Slider', 'nextora'), value: 'template5' },
 							{ label: __('Template 6 — Changtse List', 'nextora'), value: 'template6' },
 							{ label: __('Template 7 — Taboche Editorial Row', 'nextora'), value: 'template7' },
+							{ label: __('Template 8 - Gracewell', 'nextora'), value: 'template8' },
 						]}
 						onChange={(value: string) => setAttributes({ template: value })}
 					/>
@@ -719,7 +724,9 @@ export default function EventEdit({ attributes, setAttributes }: EditProps) {
 					</Button>
 				</PanelBody>
 
-				{!isTemplate5 && !isTemplate6 && !isTemplate7 && <PanelBody title={__('Settings', 'nextora')} initialOpen={isTemplate4}>
+				{isAwakenur && <AwakenurSettings attributes={attributes} setAttributes={setAttributes} />}
+				{isAwakenur && <CardAnimationSettings attributes={attributes} setAttributes={setAttributes} />}
+				{!isAwakenur && !isTemplate5 && !isTemplate6 && !isTemplate7 && <PanelBody title={__('Settings', 'nextora')} initialOpen={isTemplate4}>
 					{isTemplate4 ? (
 						<>
 							<RangeControl
@@ -831,7 +838,7 @@ export default function EventEdit({ attributes, setAttributes }: EditProps) {
 				</PanelBody>
 
 				}
-				{isTemplate6 ? <ChangtseSettings attributes={attributes} setAttributes={setAttributes} /> : isTemplate7 ? <TabocheSettings attributes={attributes} setAttributes={setAttributes} /> : isTemplate5 ? <SomoniSettings attributes={attributes} setAttributes={setAttributes} /> : isTemplate4 ? <CompactColorSettings attributes={attributes} setAttributes={setAttributes} /> : <PanelColorSettings enableAlpha title={__('Colors', 'nextora')} colorSettings={colorSettings} />}
+				{isAwakenur ? null : isTemplate6 ? <ChangtseSettings attributes={attributes} setAttributes={setAttributes} /> : isTemplate7 ? <TabocheSettings attributes={attributes} setAttributes={setAttributes} /> : isTemplate5 ? <SomoniSettings attributes={attributes} setAttributes={setAttributes} /> : isTemplate4 ? <CompactColorSettings attributes={attributes} setAttributes={setAttributes} /> : <PanelColorSettings enableAlpha title={__('Colors', 'nextora')} colorSettings={colorSettings} />}
 
 				{isTemplate4 && (
 					<PanelBody
@@ -900,7 +907,7 @@ export default function EventEdit({ attributes, setAttributes }: EditProps) {
 					</PanelBody>
 				)}
 
-				{!isTemplate6 && !isTemplate5 && <PanelBody title={__('Typography', 'nextora')} initialOpen={isTemplate3 || isTemplate4}>
+				{!isAwakenur && !isTemplate6 && !isTemplate5 && <PanelBody title={__('Typography', 'nextora')} initialOpen={isTemplate3 || isTemplate4}>
 					<BaseControl
 						label={__('Card title font size', 'nextora')}
 						id="nextora-event-title-font-size"
@@ -954,7 +961,7 @@ export default function EventEdit({ attributes, setAttributes }: EditProps) {
 				</PanelBody>
 
 				}
-				{!isTemplate1 && !isTemplate2 && !isTemplate4 ? (
+				{!isAwakenur && !isTemplate1 && !isTemplate2 && !isTemplate4 ? (
 					<PanelBody title={__('Animation', 'nextora')} initialOpen={false}>
 						<ToggleControl
 							label={__('Animate on scroll', 'nextora')}
@@ -1093,7 +1100,13 @@ export default function EventEdit({ attributes, setAttributes }: EditProps) {
 
 			<div {...blockProps}>
 				<div className="nextora-event__inner">
-					{isTemplate6 ? (
+					{isAwakenur ? (
+						<ServerSideRender
+							block="nextora/event"
+							attributes={attributes as unknown as Record<string, unknown>}
+							httpMethod="POST"
+						/>
+					) : isTemplate6 ? (
 						<ChangtseList attributes={attributes} events={events.map((event) => ({ ...event, imageUrl: resolveImageUrl(event, mediaUrlById) || '' }))} onEdit={openEventEditor} />
 					) : isTemplate7 ? (
 						<TabocheList attributes={attributes} events={events} onEdit={openEventEditor} />

@@ -1,4 +1,4 @@
-export type BlogListCardTemplate = 'default' | 'template-1' | 'template-2' | 'template-3' | 'template-4' | 'template-5' | 'template-6' | 'template-7' | 'template-8' | 'template-9' | 'template-10';
+export type BlogListCardTemplate = 'default' | 'template-1' | 'template-2' | 'template-3' | 'template-4' | 'template-5' | 'template-6' | 'template-7' | 'template-8' | 'template-9' | 'template-10' | 'template-11';
 
 export interface BlogListCarouselAttributes {
 	cardTemplate: BlogListCardTemplate;

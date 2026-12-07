@@ -3,6 +3,7 @@
  * Add interactive behavior for child themes here.
  */
 
+import { initCardScrollReveal } from "./lib/card-scroll-reveal";
 import { initArticleShare } from "./lib/article-share";
 import { initCommentTiptap } from "./lib/comment-tiptap";
 import { attachScrollAnimationGlobals, initScrollAnimations } from "./lib/scroll-animations";
@@ -33,6 +34,7 @@ function bootNextora(): void {
 	initCommentTiptap();
 	attachScrollAnimationGlobals();
 	initScrollAnimations();
+	initCardScrollReveal();
 }
 
 // Scripts may print in <head> on some views — wait for <body> before DOM queries / listeners.
