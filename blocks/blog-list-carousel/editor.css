@@ -240,3 +240,19 @@
 	animation: none !important;
 	visibility: visible !important;
 }
+
+.nextora-blog-list-carousel-block--editor .nextora-blog-list-carousel--template-template-11.nextora-blog-list-carousel--layout-grid .swiper-wrapper {
+	padding-bottom: 0;
+}
+
+@media (max-width: 1023px) {
+	.nextora-blog-list-carousel-block--editor .nextora-blog-list-carousel--template-template-11.nextora-blog-list-carousel--layout-grid .swiper-wrapper {
+		grid-template-columns: repeat(min(2, var(--nextora-blc-grid-cols, 3)), minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 639px) {
+	.nextora-blog-list-carousel-block--editor .nextora-blog-list-carousel--template-template-11.nextora-blog-list-carousel--layout-grid .swiper-wrapper {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

@@ -638,6 +638,11 @@ if ( ! empty( $queried_posts ) && is_array( $queried_posts ) ) {
 			}
 		}
 
+		if ( 'template8' === $template && function_exists( 'tribe_get_venue' ) ) {
+			$venue    = trim( wp_strip_all_tags( (string) tribe_get_venue( $post_id ) ) );
+			$location = implode( ', ', array_unique( array_filter( array( $venue, $location ) ) ) );
+		}
+
 		if ( 'template6' === $template ) {
 			$venue_id = (int) get_post_meta( $post_id, '_EventVenueID', true );
 			$country = $venue_id > 0 ? (string) get_post_meta( $venue_id, '_VenueCountry', true ) : '';
@@ -741,6 +746,20 @@ if ( 'template6' === $template ) {
 
 if ( 'template4' === $template ) {
 	echo nextora_event_render_compact_list( $events, $attributes, 'nextora_event_tec_get_color_props', 'nextora_event_tec_resolve_color' );
+	return;
+}
+
+if ( 'template8' === $template ) {
+	require_once dirname( __DIR__ ) . '/event/awakenur-grid.php';
+	nextora_event_render_awakenur_grid(
+		$events,
+		$attributes,
+		'nextora_event_tec_get_color_props',
+		'nextora_event_tec_render_image_html',
+		'nextora_event_tec_detail_icon',
+		'nextora_event_tec_register_arrow_icon',
+		nextora_event_tec_placeholder_image_url(),
+	);
 	return;
 }
 

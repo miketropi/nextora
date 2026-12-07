@@ -309,3 +309,9 @@
 		display: none;
 	}
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-nextora-card-scroll-pending]:not(:focus-within) {
+    opacity: 0;
+  }
+}
