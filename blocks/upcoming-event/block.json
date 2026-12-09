@@ -26,6 +26,8 @@
     }
   },
   "attributes": {
+    "template": { "type": "string", "default": "default", "enum": ["default", "cedarbrook"] },
+    "repeatWeekly": { "type": "boolean", "default": false },
     "heading": { "type": "string", "default": "" },
     "location": { "type": "string", "default": "" },
     "startAt": { "type": "string", "default": "" },

@@ -1,10 +1,12 @@
 import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
 import type { BlockEditProps } from '@wordpress/blocks';
-import { PanelBody, Placeholder, TextControl } from '@wordpress/components';
+import { PanelBody, Placeholder, SelectControl, TextControl, ToggleControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import ServerSideRender from '@wordpress/server-side-render';
 
 export type Attributes = {
+  template: "default" | "cedarbrook";
+  repeatWeekly: boolean;
   heading: string;
   location: string;
   startAt: string;
@@ -21,6 +23,20 @@ export default function Edit({ attributes, setAttributes }: BlockEditProps<Attri
     <>
       <InspectorControls>
         <PanelBody title={__('Event details', 'nextora')}>
+          <SelectControl
+            label={__('Template', 'nextora')}
+            value={attributes.template}
+            options={[
+              { label: __('Default', 'nextora'), value: 'default' },
+              { label: __('Cedarbrook', 'nextora'), value: 'cedarbrook' },
+            ]}
+            onChange={(template) => setAttributes({ template })}
+          />
+          <ToggleControl
+            label={__('Repeat weekly', 'nextora')}
+            checked={attributes.repeatWeekly}
+            onChange={(repeatWeekly) => setAttributes({ repeatWeekly })}
+          />
           <TextControl
             label={__('Event title', 'nextora')}
             value={heading}
@@ -63,7 +79,7 @@ export default function Edit({ attributes, setAttributes }: BlockEditProps<Attri
         {heading.trim() || location.trim() || startAt ? (
           <ServerSideRender
             block="nextora/upcoming-event"
-            attributes={{ heading, location, startAt, timeZone, eventsUrl, eventsLabel }}
+            attributes={attributes}
           />
         ) : (
           <Placeholder

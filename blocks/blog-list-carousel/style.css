@@ -689,6 +689,12 @@
 	margin: 0 !important;
 }
 
+@media (max-width: 1023px) {
+	.nextora-blog-list-carousel--stacked-grid.nextora-blog-list-carousel--grid-active .swiper-wrapper {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
 .nextora-blog-list-carousel--grid-active .nextora-blc__pagination,
 .nextora-blog-list-carousel--grid-active .nextora-blc__arrow {
 	display: none;

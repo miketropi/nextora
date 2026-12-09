@@ -24,6 +24,11 @@
 	var LEGACY_STORAGE_KEY = 'nextora-color-scheme';
 	var DEMO_STORAGE_KEY = 'nextora-scheme-demo';
 	var resetThemeSlug = null;
+	var themeContext = null;
+	var fontRequest = 0;
+	var fontLoading = false;
+	var warmTimer = null;
+	var warmedOptions = new Set();
 
 	var root = document.documentElement;
 
@@ -41,7 +46,8 @@
 	var themeList = switcher.querySelector( '[data-scheme-theme-list]' );
 	var copyBtn = switcher.querySelector( '[data-scheme-copy-link]' );
 	var resetBtn = switcher.querySelector( '[data-scheme-reset]' );
-	var fontFallbackStyle = null;
+	var fontStatus = switcher.querySelector( '[data-scheme-font-status]' );
+	var fontFallbackStyle = document.getElementById( 'nextora-scheme-font-fallbacks' );
 	var buttonOverrideStyle = null;
 
 	var state = {
@@ -94,45 +100,18 @@
 			availableFonts[ slug ] = true;
 		} );
 
-		var knownFontSlugs = {};
-		Object.keys( FONTS ).forEach( function ( slug ) {
-			knownFontSlugs[ slug ] = true;
-		} );
-		Object.keys( THEMES ).forEach( function ( themeSlug ) {
-			( THEMES[ themeSlug ].fontSlugs || [] ).forEach( function ( slug ) {
-				knownFontSlugs[ slug ] = true;
-			} );
-		} );
-
-		// Include font classes already saved in blocks, even when their font
-		// only exists in a variation that is not part of the current registry.
-		var fontClassSuffix = '-font-family';
-		document.querySelectorAll( '[class]' ).forEach( function ( element ) {
+		var extraSlugs = [];
+		document.querySelectorAll( '[class*="-font-family"]' ).forEach( function ( element ) {
 			element.classList.forEach( function ( className ) {
-				if ( className.indexOf( 'has-' ) === 0 && className.slice( -fontClassSuffix.length ) === fontClassSuffix ) {
-					knownFontSlugs[ className.slice( 4, -fontClassSuffix.length ) ] = true;
+				var match = /^has-([a-z0-9_-]+)-font-family$/i.exec( className );
+				if ( match ) {
+					extraSlugs.push( match[ 1 ] );
 				}
 			} );
 		} );
-
-		var bodySelectors = [];
-		var headingSelectors = [];
+		var classFallbacks = window.NEXTORA_INITIAL_APPEARANCE?.buildClassFallbacks;
+		var rules = classFallbacks ? [ classFallbacks( THEMES[ state.theme ].fontSlugs, extraSlugs ) ] : [];
 		var customPropertySelectors = {};
-		Object.keys( knownFontSlugs ).forEach( function ( slug ) {
-			if ( availableFonts[ slug ] ) {
-				return;
-			}
-
-			var selector = '.has-' + slug + '-font-family';
-			bodySelectors.push( selector );
-			headingSelectors.push( 'h1' + selector );
-			headingSelectors.push( 'h2' + selector );
-			headingSelectors.push( 'h3' + selector );
-			headingSelectors.push( 'h4' + selector );
-			headingSelectors.push( 'h5' + selector );
-			headingSelectors.push( 'h6' + selector );
-		} );
-
 		// Block attributes can store a preset font in an inline CSS variable
 		// instead of a .has-*-font-family class (for example testimonials).
 		document.querySelectorAll( '[style]' ).forEach( function ( element ) {
@@ -167,13 +146,6 @@
 			element.setAttribute( 'data-nextora-invalid-fonts', invalidSlugs.join( ' ' ) );
 		} );
 
-		var rules = [];
-		if ( bodySelectors.length ) {
-			rules.push( bodySelectors.join( ',\n' ) + ' { font-family: var(--nextora-font-body) !important; }' );
-		}
-		if ( headingSelectors.length ) {
-			rules.push( headingSelectors.join( ',\n' ) + ' { font-family: var(--nextora-font-heading) !important; }' );
-		}
 		Object.keys( customPropertySelectors ).forEach( function ( property ) {
 			var selectors = customPropertySelectors[ property ].join( ',\n' );
 			rules.push(
@@ -243,36 +215,130 @@
 		root.style.removeProperty( '--nextora-font-button' );
 	}
 
-	function applyFont( slug ) {
+	function getFontRoles( slug ) {
 		var preset = FONT_PRESETS[ slug ];
 		if ( ! preset ) {
-			return false;
+			return null;
 		}
+		var body = FONTS[ preset.body ].family;
+		var heading = FONTS[ preset.heading ].family;
+		return { body: body, heading: heading, button: heading };
+	}
 
+	function setFontRoles( roles ) {
 		clearFontOverrides();
+		[ 'body', 'heading', 'button' ].forEach( function ( role ) {
+			if ( roles && roles[ role ] ) {
+				root.style.setProperty( '--nextora-font-' + role, roles[ role ] );
+			}
+		} );
+	}
 
-		var body = FONTS[ preset.body ];
-		var heading = FONTS[ preset.heading ] || body;
-
-		if ( body ) {
-			root.style.setProperty( '--nextora-font-body', body.family );
-		}
-		if ( heading ) {
-			root.style.setProperty( '--nextora-font-heading', heading.family );
-		}
-		root.style.setProperty( '--nextora-font-button', heading ? heading.family : body.family );
-
-		state.theme = null;
+	function applyFont( slug ) {
+		setFontRoles( getFontRoles( slug ) );
 		state.font = slug;
 		refreshInvalidFontFallbacks();
-		return true;
 	}
 
 	function resetFont() {
-		clearFontOverrides();
-		state.theme = null;
+		setFontRoles( THEMES[ themeContext ] );
 		state.font = null;
 		refreshInvalidFontFallbacks();
+	}
+
+	function loadFontRoles( roles, text ) {
+		if ( ! roles || ! document.fonts ) {
+			return Promise.resolve();
+		}
+
+		var requests = new Map();
+		[ [ roles.body, 400 ], [ roles.heading, 600 ], [ roles.button, 600 ] ].forEach( function ( role ) {
+			var family = ( role[ 0 ] || '' ).split( ',' )[ 0 ].trim().replace( /^['"]|['"]$/g, '' );
+			if ( family ) {
+				requests.set( role[ 1 ] + ' 1em ' + JSON.stringify( family ), family );
+			}
+		} );
+		var managed = window.NEXTORA_INITIAL_APPEARANCE?.managedFonts || [];
+		return Promise.all( Array.from( requests, function ( request ) {
+			return document.fonts.load( request[ 0 ], 'Aa' + text ).then( function ( faces ) {
+				if ( faces.length === 0 && managed.includes( request[ 1 ] ) ) {
+					throw new Error( 'Google font face is unavailable.' );
+				}
+			} );
+		} ) );
+	}
+
+	function cancelFontChange() {
+		window.clearTimeout( warmTimer );
+		fontLoading = false;
+		fontStatus.textContent = '';
+		return ++fontRequest;
+	}
+
+	function changeFonts( roles, apply ) {
+		var request = cancelFontChange();
+		var pageContent = document.querySelector( 'main' ) || document.body;
+		var text = Array.from( new Set( pageContent.textContent ) ).join( '' );
+		var timeout;
+		fontLoading = true;
+		fontStatus.textContent = fontStatus.dataset.loadingLabel;
+
+		Promise.race( [
+			loadFontRoles( roles, text ),
+			new Promise( function ( resolve, reject ) {
+				timeout = window.setTimeout( reject, 5000 );
+			} ),
+		] ).then( function () {
+			if ( request !== fontRequest ) {
+				return;
+			}
+			apply();
+			save();
+			updateUI();
+			fontStatus.textContent = '';
+		}, function () {
+			if ( request === fontRequest ) {
+				fontStatus.textContent = fontStatus.dataset.errorLabel;
+			}
+		} ).finally( function () {
+			window.clearTimeout( timeout );
+			if ( request === fontRequest ) {
+				fontLoading = false;
+			}
+		} );
+	}
+
+	function queueFontPreview( event ) {
+		var option = event.target.closest( '[data-scheme-font], [data-scheme-theme]' );
+		if ( ! option || ! popover.classList.contains( 'is-open' ) || fontLoading ||
+			warmedOptions.size >= 2 || warmedOptions.has( option ) || navigator.connection?.saveData ) {
+			return;
+		}
+		window.clearTimeout( warmTimer );
+		warmTimer = window.setTimeout( function () {
+			var warm = function () {
+				if ( ! popover.classList.contains( 'is-open' ) || fontLoading || warmedOptions.size >= 2 ||
+					warmedOptions.has( option ) || ! option.matches( ':hover, :focus-visible' ) ) {
+					return;
+				}
+				var roles = THEMES[ option.dataset.schemeTheme ] || getFontRoles( option.dataset.schemeFont );
+				if ( ! roles ) {
+					return;
+				}
+				warmedOptions.add( option );
+				loadFontRoles( roles, 'Aa' ).then( function () {
+					var preview = option.querySelector( '.scheme-switcher__font-preview' );
+					if ( preview ) {
+						preview.style.fontFamily = roles.body;
+					}
+				}, function () {} );
+			};
+			if ( 'requestIdleCallback' in window ) {
+				window.requestIdleCallback( warm );
+			} else {
+				warm();
+			}
+		}, 250 );
 	}
 
 	/* ------------------------------------------------------------------
@@ -399,7 +465,6 @@
 		}
 
 		clearColorOverrides();
-		clearFontOverrides();
 		clearButtonOverrides();
 
 		Object.keys( theme.colors || {} ).forEach( function ( colorSlug ) {
@@ -409,15 +474,7 @@
 			root.style.setProperty( '--wp--preset--gradient--' + gradientSlug, theme.gradients[ gradientSlug ] );
 		} );
 
-		if ( theme.body ) {
-			root.style.setProperty( '--nextora-font-body', theme.body );
-		}
-		if ( theme.heading ) {
-			root.style.setProperty( '--nextora-font-heading', theme.heading );
-		}
-		if ( theme.button ) {
-			root.style.setProperty( '--nextora-font-button', theme.button );
-		}
+		setFontRoles( theme );
 
 		applyButtonOverrides( theme );
 
@@ -426,6 +483,7 @@
 			pageThemeStyle.disabled = false;
 		}
 
+		themeContext = slug;
 		state.theme = slug;
 		state.color = null;
 		state.font = null;
@@ -441,6 +499,7 @@
 		if ( pageThemeStyle ) {
 			pageThemeStyle.disabled = true;
 		}
+		themeContext = null;
 		state.theme = null;
 		state.color = null;
 		state.font = null;
@@ -448,21 +507,17 @@
 	}
 
 	function resetToDemo() {
-		resetTheme();
-		if ( resetThemeSlug ) {
-			applyTheme( resetThemeSlug );
-		}
-		save();
-		try {
-			localStorage.removeItem( STORAGE_KEY );
-			localStorage.removeItem( LEGACY_STORAGE_KEY );
-		} catch ( e ) {}
-		var url = new URL( window.location.href );
-		[ 'theme', 'color', 'font' ].forEach( function ( key ) {
-			url.searchParams.delete( key );
+		changeFonts( THEMES[ resetThemeSlug ] || OPTIONS.fontBaseline, function () {
+			resetTheme();
+			if ( resetThemeSlug ) {
+				applyTheme( resetThemeSlug );
+			}
+			var url = new URL( window.location.href );
+			[ 'theme', 'color', 'font' ].forEach( function ( key ) {
+				url.searchParams.delete( key );
+			} );
+			window.history.replaceState( window.history.state, '', url.toString() );
 		} );
-		window.history.replaceState( window.history.state, '', url.toString() );
-		updateUI();
 	}
 
 	/* ------------------------------------------------------------------
@@ -511,18 +566,24 @@
 		try {
 			localStorage.setItem(
 				STORAGE_KEY,
-				JSON.stringify( { v: 3, theme: state.theme, color: state.color, font: state.font } )
+				JSON.stringify( {
+					v: 3,
+					theme: state.theme,
+					color: state.color,
+					font: state.font,
+					fontPage: state.font ? ( OPTIONS.resetPageTheme || themeContext ) : null,
+				} )
 			);
 			localStorage.removeItem( LEGACY_STORAGE_KEY );
 		} catch ( e ) { /* storage unavailable — still works for this view */ }
 
+		saveThemeCookie();
+	}
+
+	function saveThemeCookie() {
 		try {
-			if ( state.theme ) {
-				document.cookie = 'nextora_active_theme=' + encodeURIComponent( state.theme ) + '; path=/; max-age=2592000; SameSite=Lax';
-			} else {
-				document.cookie = 'nextora_active_theme=default; path=/; max-age=2592000; SameSite=Lax';
-			}
-		} catch ( e ) {}
+			document.cookie = 'nextora_active_theme=' + encodeURIComponent( state.theme || 'default' ) + '; path=/; max-age=2592000; SameSite=Lax';
+		} catch ( error ) { /* Cookie storage can be blocked. */ }
 	}
 
 	function bootstrap() {
@@ -530,93 +591,46 @@
 		var prefs = storageData.prefs;
 		var hasSavedChoice = storageData.hasSaved;
 		var params = new URLSearchParams( window.location.search );
-		var urlTheme = params.get( 'theme' );
 		var urlColor = params.get( 'color' );
-		var urlFont = params.get( 'font' );
+		var selected = window.NEXTORA_INITIAL_APPEARANCE || {
+			theme: OPTIONS.resetPageTheme || OPTIONS.currentPageTheme || null,
+			font: null,
+		};
 
-		var pageTheme = OPTIONS.currentPageTheme || null;
-
-		// The reset baseline comes only from page identity, never a preview choice.
-		var pageDefault = OPTIONS.resetPageTheme;
-		if ( pageDefault && THEMES[ pageDefault ] ) {
-			resetThemeSlug = pageDefault;
-			try {
-				localStorage.setItem( DEMO_STORAGE_KEY, pageDefault );
-			} catch ( e ) {}
-		} else {
-			try {
-				var savedDemo = localStorage.getItem( DEMO_STORAGE_KEY );
-				resetThemeSlug = savedDemo && THEMES[ savedDemo ] ? savedDemo : null;
-			} catch ( e ) {}
+		// The reset baseline comes from the page or the last designated demo.
+		try {
+			var savedDemo = localStorage.getItem( DEMO_STORAGE_KEY );
+			var pageDefault = OPTIONS.resetPageTheme || savedDemo;
+			resetThemeSlug = THEMES[ pageDefault ] ? pageDefault : null;
+			if ( OPTIONS.resetPageTheme ) {
+				localStorage.setItem( DEMO_STORAGE_KEY, OPTIONS.resetPageTheme );
+			}
+		} catch ( error ) {
+			resetThemeSlug = OPTIONS.resetPageTheme || null;
 		}
 
-		var theme = null;
-		var shouldPersist = false;
-
-		if ( urlTheme && THEMES[ urlTheme ] ) {
-			// 1. Explicit URL parameter wins (?theme=medical)
-			theme = urlTheme;
-			shouldPersist = true;
-		} else if ( pageDefault && THEMES[ pageDefault ] ) {
-			// 2. Landing on a designated demo Home page (e.g. Home Medical):
-			// Actives the page's theme and automatically persists to localStorage + cookie!
-			theme = pageDefault;
-			shouldPersist = true;
-		} else if ( hasSavedChoice && prefs.theme && THEMES[ prefs.theme ] ) {
-			// 3. Inner page with NO direct theme (e.g. /contact-us/, /about-us/):
-			// Inherits the theme saved in localStorage from the demo Home previously visited!
-			theme = prefs.theme;
-			shouldPersist = true;
-		} else if ( pageTheme && THEMES[ pageTheme ] ) {
-			// 4. In case pageTheme was resolved from cookie for this request
-			theme = pageTheme;
-			shouldPersist = true;
-		} else if ( resetThemeSlug ) {
-			theme = resetThemeSlug;
-		} else if ( INITIAL.theme && THEMES[ INITIAL.theme ] ) {
-			theme = INITIAL.theme;
+		if ( selected.theme ) {
+			applyTheme( selected.theme );
 		}
-
-		var appliedFromUrl = Boolean(
-			( urlTheme && THEMES[ urlTheme ] ) ||
-			( urlColor && COLOR_PRESETS[ urlColor ] ) ||
-			( urlFont && FONT_PRESETS[ urlFont ] )
-		);
-
-		if ( theme ) {
-			applyTheme( theme );
-		} else {
-			// URL wins over storage; storage wins over config initial; initial wins over theme default.
-			var color = null;
-			if ( urlColor && COLOR_PRESETS[ urlColor ] ) {
-				color = urlColor;
-			} else if ( hasSavedChoice ) {
-				color = prefs.color && COLOR_PRESETS[ prefs.color ] ? prefs.color : null;
-			} else if ( INITIAL.color && COLOR_PRESETS[ INITIAL.color ] ) {
-				color = INITIAL.color;
-			}
-
-			var font = null;
-			if ( urlFont && FONT_PRESETS[ urlFont ] ) {
-				font = urlFont;
-			} else if ( hasSavedChoice ) {
-				font = prefs.font && FONT_PRESETS[ prefs.font ] ? prefs.font : null;
-			} else if ( INITIAL.font && FONT_PRESETS[ INITIAL.font ] ) {
-				font = INITIAL.font;
-			}
-
-			if ( color ) {
+		if ( urlColor && COLOR_PRESETS[ urlColor ] ) {
+			applyColor( urlColor );
+		} else if ( ! selected.theme ) {
+			var color = hasSavedChoice ? prefs.color : INITIAL.color;
+			if ( color && COLOR_PRESETS[ color ] ) {
 				applyColor( color );
 			}
-			if ( font ) {
-				applyFont( font );
+		}
+		if ( selected.font ) {
+			applyFont( selected.font );
+		}
+		// Visiting another demo must not overwrite a manual font preference.
+		if ( selected.theme || selected.font || ( urlColor && COLOR_PRESETS[ urlColor ] ) ) {
+			if ( ! prefs.font || selected.font ) {
+				save();
+			} else {
+				saveThemeCookie();
 			}
 		}
-
-		if ( appliedFromUrl || shouldPersist ) {
-			save();
-		}
-
 		refreshInvalidFontFallbacks();
 		updateUI();
 	}
@@ -679,11 +693,6 @@
 		btn.dataset.schemeFont = slug;
 		btn.setAttribute( 'aria-pressed', 'false' );
 
-		var body = FONTS[ preset.body ];
-		if ( body ) {
-			btn.style.fontFamily = body.family;
-		}
-
 		var preview = document.createElement( 'span' );
 		preview.className = 'scheme-switcher__font-preview';
 		preview.setAttribute( 'aria-hidden', 'true' );
@@ -704,10 +713,6 @@
 		btn.className = 'scheme-switcher__option';
 		btn.dataset.schemeTheme = slug;
 		btn.setAttribute( 'aria-pressed', 'false' );
-
-		if ( theme.body ) {
-			btn.style.fontFamily = theme.body;
-		}
 
 		var preview = document.createElement( 'span' );
 		preview.className = 'scheme-switcher__swatch';
@@ -997,14 +1002,13 @@
 		}
 
 		var slug = btn.dataset.schemeTheme;
-		if ( slug === 'default' ) {
-			resetTheme();
-		} else {
-			applyTheme( slug );
-		}
-
-		save();
-		updateUI();
+		changeFonts( THEMES[ slug ] || OPTIONS.fontBaseline, function () {
+			if ( slug === 'default' ) {
+				resetTheme();
+			} else {
+				applyTheme( slug );
+			}
+		} );
 	} );
 
 	fontList.addEventListener( 'click', function ( e ) {
@@ -1014,15 +1018,17 @@
 		}
 
 		var slug = btn.dataset.schemeFont;
-		if ( slug === 'default' ) {
-			resetFont();
-		} else {
-			applyFont( slug );
-		}
-
-		save();
-		updateUI();
+		changeFonts( getFontRoles( slug ) || THEMES[ themeContext ] || OPTIONS.fontBaseline, function () {
+			if ( slug === 'default' ) {
+				resetFont();
+			} else {
+				applyFont( slug );
+			}
+		} );
 	} );
+
+	popover.addEventListener( 'pointerover', queueFontPreview );
+	popover.addEventListener( 'focusin', queueFontPreview );
 
 	if ( resetBtn ) {
 		resetBtn.addEventListener( 'click', resetToDemo );

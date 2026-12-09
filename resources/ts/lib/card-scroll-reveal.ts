@@ -8,6 +8,12 @@ import {
 const CARD_PENDING = 'data-nextora-card-scroll-pending';
 
 export function initCardScrollReveal(): void {
+	const classes = document.documentElement.classList;
+	const booting = 'nextora-card-scroll-booting';
+	// The fallback may already have shown the cards if the bundle arrived late.
+	if (!classes.contains(booting)) return;
+	classes.remove(booting);
+
 	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 	if (reducedMotion.matches || !('IntersectionObserver' in window) || !Element.prototype.animate) {
 		return;
@@ -18,7 +24,7 @@ export function initCardScrollReveal(): void {
 		const slider = root.querySelector('.nextora-box-image__swiper');
 		const cardSelector = slider
 			? '.swiper-wrapper > .swiper-slide > .beplus-card'
-			: '.nextora-event-awakenur__grid > .nextora-event-awakenur__card';
+			: '.nextora-event-awakenur__grid > .nextora-event-awakenur__card, :scope > [data-nextora-scroll-card]';
 		const cards = Array.from(root.querySelectorAll<HTMLElement>(cardSelector));
 		if (!cards.length) return;
 

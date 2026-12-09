@@ -855,7 +855,8 @@ $layout_mode = isset( $attributes['layoutMode'] ) && in_array( $attributes['layo
 	? (string) $attributes['layoutMode']
 	: ( isset( $template_defaults['layoutMode'] ) ? (string) $template_defaults['layoutMode'] : 'carousel' );
 $grid_cols   = isset( $attributes['gridColumns'] ) ? max( 1, min( 6, (int) $attributes['gridColumns'] ) ) : (int) ( $template_defaults['gridColumns'] ?? 3 );
-$grid_min    = $is_gracewell ? 0 : max( 480, min( 1200, (int) ( $attributes['gridMinWidth'] ?? 981 ) ) );
+$grid_min    = (int) ( $attributes['gridMinWidth'] ?? 981 );
+$grid_min    = $is_gracewell || 0 === $grid_min ? 0 : max( 480, min( 1200, $grid_min ) );
 $grid_col_gap = isset( $attributes['gridColumnGap'] )
     ? max( 0, min( 60, (int) $attributes['gridColumnGap'] ) )
     : $gap;
@@ -1008,6 +1009,9 @@ if ( $is_editor_request ) {
 
 if ( 'grid' === $layout_mode ) {
     $wrapper_classes[] = 'nextora-blog-list-carousel--grid-active';
+    if ( 0 === $grid_min && ! $is_gracewell ) {
+        $wrapper_classes[] = 'nextora-blog-list-carousel--stacked-grid';
+    }
 }
 
 if ( 'template-3' === $card_template ) {

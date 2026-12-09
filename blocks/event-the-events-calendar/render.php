@@ -604,6 +604,16 @@ if ( ! empty( $queried_posts ) && is_array( $queried_posts ) ) {
 			$month   = (string) tribe_get_start_date( $post_id, false, 'M' );
 			$weekday = (string) tribe_get_start_date( $post_id, false, 'D' );
 			$time    = (string) tribe_get_start_date( $post_id, false, 'g:i A' );
+			if ( 'cedarbrook' === $template ) {
+				if ( 'yes' === get_post_meta( $post_id, '_EventAllDay', true ) ) {
+					$time = __( 'All day', 'nextora' );
+				} elseif ( '' !== $time && function_exists( 'tribe_get_end_date' ) ) {
+					$end_time = (string) tribe_get_end_date( $post_id, false, 'g:i A' );
+					if ( '' !== $end_time && $end_time !== $time ) {
+						$time .= '–' . $end_time;
+					}
+				}
+			}
 		} else {
 			$raw_start = get_post_meta( $post_id, '_EventStartDate', true );
 			if ( is_string( $raw_start ) && '' !== $raw_start ) {
@@ -639,7 +649,7 @@ if ( ! empty( $queried_posts ) && is_array( $queried_posts ) ) {
 			}
 		}
 
-		if ( 'template8' === $template && function_exists( 'tribe_get_venue' ) ) {
+		if ( in_array( $template, array( 'template8', 'cedarbrook' ), true ) && function_exists( 'tribe_get_venue' ) ) {
 			$venue    = trim( wp_strip_all_tags( (string) tribe_get_venue( $post_id ) ) );
 			$location = implode( ', ', array_unique( array_filter( array( $venue, $location ) ) ) );
 		}
@@ -737,6 +747,12 @@ if ( ! empty( $queried_posts ) && is_array( $queried_posts ) ) {
 			'registerButtonIcon' => $post_button_icon,
 		);
 	}
+}
+
+if ( 'cedarbrook' === $template ) {
+	require_once dirname( __DIR__ ) . '/event/cedarbrook.php';
+	echo nextora_event_render_cedarbrook( $events, $attributes );
+	return;
 }
 
 if ( 'template6' === $template ) {

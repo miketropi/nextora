@@ -71,6 +71,7 @@ add_action(
 			array( 'strategy' => 'defer', 'in_footer' => true ),
 		);
 
+		$payload['fontBaseline'] = nextora_get_font_switch_defaults()['roles'];
 		wp_add_inline_script(
 			'nextora-scheme-switcher',
 			'window.NEXTORA_THEME_OPTIONS = ' . wp_json_encode( $payload ) . ';',
@@ -229,6 +230,13 @@ add_action(
 						<div class="scheme-switcher__options" data-scheme-font-list></div>
 					</section>
 				</div>
+
+				<div
+					role="status"
+					data-scheme-font-status
+					data-loading-label="<?php esc_attr_e( 'Loading fonts…', 'nextora' ); ?>"
+					data-error-label="<?php esc_attr_e( 'The fonts could not load. Please try again.', 'nextora' ); ?>"
+				></div>
 
 				<footer class="scheme-switcher__footer">
 					<button class="scheme-switcher__copy" type="button" data-scheme-copy-link data-copied-label="<?php echo esc_attr_x( 'Copied!', 'scheme copy feedback', 'nextora' ); ?>">
