@@ -4605,7 +4605,7 @@ body .wp-block-accordion-heading__toggle:hover .wp-block-accordion-heading__togg
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-nextora-card-scroll-pending]:not(:focus-within) {
+  .nextora-card-scroll-booting [data-nextora-card-scroll] :is(	.nextora-box-image__swiper .swiper-wrapper > .swiper-slide > .beplus-card,	.nextora-event-awakenur__grid > .nextora-event-awakenur__card	):not(:focus-within),	.nextora-card-scroll-booting [data-nextora-card-scroll] > [data-nextora-scroll-card]:not(:focus-within),	[data-nextora-card-scroll-pending]:not(:focus-within) {
     opacity: 0;
   }
 }

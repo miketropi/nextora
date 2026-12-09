@@ -83,7 +83,7 @@
   text-transform: uppercase;
 }
 
-.nextora-upcoming-event__heading {
+.nextora-upcoming-event__heading:where(h2) {
   color: inherit;
   font-size: inherit;
   font-weight: 600;
@@ -209,5 +209,156 @@
   :is(.nextora-upcoming-event__countdown, .nextora-upcoming-event__link) {
     box-sizing: border-box;
     inline-size: min(100%, 24rem);
+  }
+}
+
+/* Cedarbrook uses the active appearance's headings, body and button styles. */
+.nextora-upcoming-event--cedarbrook .nextora-upcoming-event__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--wp--preset--spacing--30);
+  max-inline-size: none;
+}
+
+.nextora-upcoming-event--cedarbrook .nextora-upcoming-event__intro {
+  gap: var(--wp--preset--spacing--30);
+}
+
+.nextora-upcoming-event--cedarbrook .nextora-upcoming-event__date {
+  --nextora-event-tile-size: 80px;
+  inline-size: var(--nextora-event-tile-size);
+  block-size: var(--nextora-event-tile-size);
+  min-inline-size: 0;
+  min-block-size: 0;
+  grid-template-rows: auto auto;
+  row-gap: calc(var(--wp--preset--spacing--10) / 4);
+  padding-block: 0;
+  border-radius: 8px;
+  background: var(--wp--preset--color--contrast);
+  color: var(--wp--preset--color--surface);
+}
+
+.nextora-upcoming-event--cedarbrook :is(
+  .nextora-upcoming-event__date-day,
+  .nextora-upcoming-event__number,
+  .nextora-upcoming-event__separator
+) {
+  font-family: var(--nextora-font-heading);
+  line-height: 1;
+}
+
+.nextora-upcoming-event--cedarbrook .nextora-upcoming-event__date-month {
+  line-height: 1;
+}
+
+.nextora-upcoming-event--cedarbrook .nextora-upcoming-event__date-day {
+  font-size: var(--wp--preset--font-size--medium-plus);
+}
+
+.nextora-upcoming-event--cedarbrook .nextora-upcoming-event__number {
+  font-size: var(--wp--preset--font-size--large);
+}
+
+@container nextora-upcoming-event (width < 32rem) {
+  .nextora-upcoming-event--cedarbrook .nextora-upcoming-event__intro {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.nextora-upcoming-event--cedarbrook :is(
+  .nextora-upcoming-event__label,
+  .nextora-upcoming-event__meta,
+  .nextora-upcoming-event__date-month,
+  .nextora-upcoming-event__unit > :last-child
+) {
+  font-size: var(--wp--preset--font-size--small);
+}
+
+.nextora-upcoming-event--cedarbrook .nextora-upcoming-event__label {
+  color: var(--wp--preset--color--moss, var(--wp--preset--color--primary));
+}
+
+.nextora-upcoming-event--cedarbrook .nextora-upcoming-event__meta {
+  display: block;
+}
+
+.nextora-upcoming-event--cedarbrook .nextora-upcoming-event__countdown {
+  --nextora-event-unit-gap: var(--wp--preset--spacing--20);
+  grid-template-columns: repeat(4, minmax(max-content, 1fr));
+  inline-size: min(100%, 20rem);
+  min-inline-size: 0;
+  color: var(--wp--preset--color--contrast);
+}
+
+.nextora-upcoming-event--cedarbrook .nextora-upcoming-event__unit {
+  grid-template-rows: var(--wp--preset--font-size--large) auto;
+  row-gap: calc(var(--wp--preset--spacing--10) / 2);
+}
+
+.nextora-upcoming-event--cedarbrook .nextora-upcoming-event__separator {
+  inset-block-start: calc(var(--wp--preset--font-size--large) / 2);
+  margin-inline-end: calc(var(--nextora-event-unit-gap) / 2);
+  transform: translate(50%, -50%);
+  color: inherit;
+}
+
+.nextora-upcoming-event--cedarbrook .nextora-upcoming-event__link.wp-element-button {
+  justify-self: end;
+  inline-size: fit-content;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  background: transparent;
+  border: 1px solid currentColor;
+  color: var(--wp--preset--color--contrast);
+}
+
+.nextora-upcoming-event--cedarbrook .nextora-upcoming-event__link.wp-element-button:is(:hover, :focus-visible) {
+  background: var(--wp--preset--color--contrast);
+  color: var(--wp--preset--color--base);
+}
+
+.nextora-upcoming-event--cedarbrook .nextora-upcoming-event__link svg {
+  inline-size: 1em;
+  block-size: 1em;
+}
+
+@container nextora-upcoming-event (width < 22rem) {
+  .nextora-upcoming-event--cedarbrook .nextora-upcoming-event__countdown {
+    --nextora-event-unit-gap: var(--wp--preset--spacing--10);
+  }
+}
+
+@container nextora-upcoming-event (48rem <= width < 62rem) {
+  .nextora-upcoming-event--cedarbrook .nextora-upcoming-event__layout {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--wp--preset--spacing--10);
+  }
+
+  .nextora-upcoming-event--cedarbrook .nextora-upcoming-event__intro {
+    column-gap: inherit;
+  }
+
+  .nextora-upcoming-event--cedarbrook .nextora-upcoming-event__countdown {
+    inline-size: 18rem;
+  }
+
+  .nextora-upcoming-event--cedarbrook .nextora-upcoming-event__link.wp-element-button {
+    grid-column: 1;
+    justify-self: start;
+  }
+}
+
+@container nextora-upcoming-event (min-width: 62rem) {
+  .nextora-upcoming-event--cedarbrook .nextora-upcoming-event__layout {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .nextora-upcoming-event--cedarbrook .nextora-upcoming-event__countdown {
+    inline-size: 20rem;
+  }
+
+  .nextora-upcoming-event--cedarbrook .nextora-upcoming-event__link {
+    grid-column: 3;
   }
 }

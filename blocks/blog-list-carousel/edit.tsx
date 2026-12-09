@@ -219,6 +219,7 @@ export default function BlogListCarouselEdit({ attributes, setAttributes }: Edit
 		gridColumns = 3,
 		gridColumnGap = 24,
 		gridRowGap = 24,
+		gridMinWidth = 981,
 		postType = 'post',
 		postsPerPage = 6,
 		orderBy = 'date',
@@ -714,11 +715,13 @@ export default function BlogListCarouselEdit({ attributes, setAttributes }: Edit
 					}}
 				/>
 					<SelectControl
-						label={cardTemplate === 'template-11' ? __('Layout mode', 'nextora') : __('Desktop layout', 'nextora')}
+						label={__('Layout mode', 'nextora')}
 						help={
 							layoutMode === 'grid'
 								? cardTemplate === 'template-11'
 									? __('The grid adjusts its columns to the available width.', 'nextora')
+									: gridMinWidth === 0
+									? __('Desktop shows a grid; tablet and mobile show one column.', 'nextora')
 									: __('Desktop shows a grid; tablet and mobile use a carousel.', 'nextora')
 								: __(
 										'All screen sizes use a carousel.',
@@ -733,6 +736,13 @@ export default function BlogListCarouselEdit({ attributes, setAttributes }: Edit
 					/>
 				{layoutMode === 'grid' ? (
 					<>
+						{cardTemplate !== 'template-11' && (
+							<ToggleControl
+								label={__('Keep grid on tablet and mobile', 'nextora')}
+								checked={gridMinWidth === 0}
+								onChange={(enabled) => setAttributes({ gridMinWidth: enabled ? 0 : undefined })}
+							/>
+						)}
 						{cardTemplate !== 'template-2' && (
 							<RangeControl
 								label={__('Grid columns', 'nextora')}

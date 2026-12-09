@@ -105,7 +105,11 @@ export function fillScrollingPromotionMarquee(root: HTMLElement): void {
 		return;
 	}
 
-	const minWidth = Math.max(track.clientWidth, 1);
+	const minWidth = track.clientWidth;
+	if (minWidth === 0) {
+		return;
+	}
+
 	fillHalf(primary, minWidth);
 	syncDuplicateHalf(primary, duplicate);
 	syncLoopWidth(inner, primary);

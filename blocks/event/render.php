@@ -529,7 +529,7 @@ foreach ( $raw_events as $index => $item ) {
 	);
 }
 
-if ( array() === $events && 'template8' !== $template ) {
+if ( array() === $events && ! in_array( $template, array( 'template8', 'cedarbrook' ), true ) ) {
 	$events = array(
 		array(
 			'id'                 => '1',
@@ -551,6 +551,12 @@ if ( array() === $events && 'template8' !== $template ) {
 			'registerButtonIcon' => 'calendar-days',
 		),
 	);
+}
+
+if ( 'cedarbrook' === $template ) {
+	require_once __DIR__ . '/cedarbrook.php';
+	echo nextora_event_render_cedarbrook( $events, $attributes );
+	return;
 }
 
 if ( 'template6' === $template ) {
