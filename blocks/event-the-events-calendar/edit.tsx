@@ -417,7 +417,7 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 							{ label: __('Template 5 — Somoni Card Slider', 'nextora'), value: 'template5' },
 							{ label: __('Template 6 — Changtse List', 'nextora'), value: 'template6' },
 							{ label: __('Template 7 — Taboche Editorial Row', 'nextora'), value: 'template7' },
-							{ label: __('Template Havsula', 'nextora'), value: 'template-havsula' },
+							{ label: __('Template 9 - Havsula', 'nextora'), value: 'template-havsula' },
 							{ label: __('Template 8 - Gracewell', 'nextora'), value: 'template8' },
 							{ label: __('Cedarbrook', 'nextora'), value: 'cedarbrook' },
 						]}

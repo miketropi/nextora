@@ -275,7 +275,7 @@
 		return ++fontRequest;
 	}
 
-	function changeFonts( roles, apply ) {
+	function changeFonts( roles, apply, persist = save ) {
 		var request = cancelFontChange();
 		var pageContent = document.querySelector( 'main' ) || document.body;
 		var text = Array.from( new Set( pageContent.textContent ) ).join( '' );
@@ -283,7 +283,7 @@
 		fontLoading = true;
 		fontStatus.textContent = fontStatus.dataset.loadingLabel;
 
-		Promise.race( [
+		return Promise.race( [
 			loadFontRoles( roles, text ),
 			new Promise( function ( resolve, reject ) {
 				timeout = window.setTimeout( reject, 5000 );
@@ -293,7 +293,7 @@
 				return;
 			}
 			apply();
-			save();
+			persist();
 			updateUI();
 			fontStatus.textContent = '';
 		}, function () {
@@ -507,7 +507,7 @@
 	}
 
 	function resetToDemo() {
-		changeFonts( THEMES[ resetThemeSlug ] || OPTIONS.fontBaseline, function () {
+		return changeFonts( THEMES[ resetThemeSlug ] || OPTIONS.fontBaseline, function () {
 			resetTheme();
 			if ( resetThemeSlug ) {
 				applyTheme( resetThemeSlug );
@@ -517,6 +517,12 @@
 				url.searchParams.delete( key );
 			} );
 			window.history.replaceState( window.history.state, '', url.toString() );
+		}, function () {
+			saveThemeCookie();
+			try {
+				localStorage.removeItem( STORAGE_KEY );
+				localStorage.removeItem( LEGACY_STORAGE_KEY );
+			} catch ( error ) { /* Storage can be blocked. */ }
 		} );
 	}
 
