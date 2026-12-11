@@ -5,7 +5,8 @@
 @import './style.css';
 
 /* Set the preview width before the parent flexbox measures the card grid. */
-.nextora-event-tec-editor-wrapper:has(> div > .nextora-event--cedarbrook) {
+.nextora-event-tec-editor-wrapper:has(> div > .nextora-event--cedarbrook),
+.nextora-event-tec-editor-wrapper:has(> div > .nextora-event--stillwater) {
 	width: 100%;
 }
 

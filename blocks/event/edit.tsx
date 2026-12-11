@@ -315,6 +315,8 @@ export default function EventEdit({ attributes, setAttributes }: EditProps) {
 
 	const isAwakenur = template === 'template8';
 	const isCedarbrook = template === 'cedarbrook';
+	const isStillwater = template === 'stillwater';
+	const isCompactPresetTemplate = isCedarbrook || isStillwater;
 	const isTemplate7 = template === 'template7';
 	const isTemplate5 = template === 'template5';
 	const somoniTrack = useRef<HTMLDivElement>(null);
@@ -611,7 +613,7 @@ export default function EventEdit({ attributes, setAttributes }: EditProps) {
 				<PanelBody title={__('Template', 'nextora')} initialOpen>
 					<SelectControl
 						label={__('Layout template', 'nextora')}
-						value={template as 'default' | 'template1' | 'template2' | 'template3' | 'template4' | 'template5' | 'template6' | 'template7' | 'cedarbrook' | 'template8'}
+						value={template as 'default' | 'template1' | 'template2' | 'template3' | 'template4' | 'template5' | 'template6' | 'template7' | 'cedarbrook' | 'stillwater' | 'template8'}
 						options={[
 							{ label: __('Default — List', 'nextora'), value: 'default' as const },
 							{ label: __('Template 1 — Slider', 'nextora'), value: 'template1' as const },
@@ -623,6 +625,7 @@ export default function EventEdit({ attributes, setAttributes }: EditProps) {
 							{ label: __('Template 7 — Taboche Editorial Row', 'nextora'), value: 'template7' },
 							{ label: __('Template 8 - Gracewell', 'nextora'), value: 'template8' },
 							{ label: __('Cedarbrook', 'nextora'), value: 'cedarbrook' },
+							{ label: __('Stillwater', 'nextora'), value: 'stillwater' },
 						]}
 						onChange={(value: string) => setAttributes({ template: value })}
 					/>
@@ -727,10 +730,10 @@ export default function EventEdit({ attributes, setAttributes }: EditProps) {
 					</Button>
 				</PanelBody>
 
-				{isCedarbrook && <CedarbrookSettings attributes={attributes} setAttributes={setAttributes} />}
+				{isCompactPresetTemplate && <CedarbrookSettings attributes={attributes} setAttributes={setAttributes} />}
 				{isAwakenur && <AwakenurSettings attributes={attributes} setAttributes={setAttributes} />}
 				{isAwakenur && <CardAnimationSettings attributes={attributes} setAttributes={setAttributes} />}
-				{!isCedarbrook && !isAwakenur && !isTemplate5 && !isTemplate6 && !isTemplate7 && <PanelBody title={__('Settings', 'nextora')} initialOpen={isTemplate4}>
+				{!isCompactPresetTemplate && !isAwakenur && !isTemplate5 && !isTemplate6 && !isTemplate7 && <PanelBody title={__('Settings', 'nextora')} initialOpen={isTemplate4}>
 					{isTemplate4 ? (
 						<>
 							<RangeControl
@@ -842,7 +845,7 @@ export default function EventEdit({ attributes, setAttributes }: EditProps) {
 				</PanelBody>
 
 				}
-				{isCedarbrook || isAwakenur ? null : isTemplate6 ? <ChangtseSettings attributes={attributes} setAttributes={setAttributes} /> : isTemplate7 ? <TabocheSettings attributes={attributes} setAttributes={setAttributes} /> : isTemplate5 ? <SomoniSettings attributes={attributes} setAttributes={setAttributes} /> : isTemplate4 ? <CompactColorSettings attributes={attributes} setAttributes={setAttributes} /> : <PanelColorSettings enableAlpha title={__('Colors', 'nextora')} colorSettings={colorSettings} />}
+				{isCompactPresetTemplate || isAwakenur ? null : isTemplate6 ? <ChangtseSettings attributes={attributes} setAttributes={setAttributes} /> : isTemplate7 ? <TabocheSettings attributes={attributes} setAttributes={setAttributes} /> : isTemplate5 ? <SomoniSettings attributes={attributes} setAttributes={setAttributes} /> : isTemplate4 ? <CompactColorSettings attributes={attributes} setAttributes={setAttributes} /> : <PanelColorSettings enableAlpha title={__('Colors', 'nextora')} colorSettings={colorSettings} />}
 
 				{isTemplate4 && (
 					<PanelBody
@@ -911,7 +914,7 @@ export default function EventEdit({ attributes, setAttributes }: EditProps) {
 					</PanelBody>
 				)}
 
-				{!isCedarbrook && !isAwakenur && !isTemplate6 && !isTemplate5 && <PanelBody title={__('Typography', 'nextora')} initialOpen={isTemplate3 || isTemplate4}>
+				{!isCompactPresetTemplate && !isAwakenur && !isTemplate6 && !isTemplate5 && <PanelBody title={__('Typography', 'nextora')} initialOpen={isTemplate3 || isTemplate4}>
 					<BaseControl
 						label={__('Card title font size', 'nextora')}
 						id="nextora-event-title-font-size"
@@ -965,7 +968,7 @@ export default function EventEdit({ attributes, setAttributes }: EditProps) {
 				</PanelBody>
 
 				}
-				{!isCedarbrook && !isAwakenur && !isTemplate1 && !isTemplate2 && !isTemplate4 ? (
+				{!isCompactPresetTemplate && !isAwakenur && !isTemplate1 && !isTemplate2 && !isTemplate4 ? (
 					<PanelBody title={__('Animation', 'nextora')} initialOpen={false}>
 						<ToggleControl
 							label={__('Animate on scroll', 'nextora')}
@@ -1094,7 +1097,7 @@ export default function EventEdit({ attributes, setAttributes }: EditProps) {
 							event={editingEvent}
 							imageUrl={resolveImageUrl(editingEvent, mediaUrlById)}
 							showEditorialFields={isTemplate3}
-							showDescription={isCedarbrook || isTemplate2 || isTemplate3 || isTemplate4 || isTemplate5}
+							showDescription={isCompactPresetTemplate || isTemplate2 || isTemplate3 || isTemplate4 || isTemplate5}
 							compact={isTemplate4}
 							changtse={isTemplate6}
 							onPatch={(patch) => patchEvent(editingEvent.id, patch)}
@@ -1104,7 +1107,7 @@ export default function EventEdit({ attributes, setAttributes }: EditProps) {
 
 			<div {...blockProps}>
 				<div className="nextora-event__inner">
-					{isCedarbrook || isAwakenur ? (
+					{isCompactPresetTemplate || isAwakenur ? (
 						<ServerSideRender
 							block="nextora/event"
 							attributes={attributes as unknown as Record<string, unknown>}
