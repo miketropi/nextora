@@ -529,7 +529,7 @@ foreach ( $raw_events as $index => $item ) {
 	);
 }
 
-if ( array() === $events && ! in_array( $template, array( 'template8', 'cedarbrook' ), true ) ) {
+if ( array() === $events && ! in_array( $template, array( 'template8', 'cedarbrook', 'stillwater' ), true ) ) {
 	$events = array(
 		array(
 			'id'                 => '1',
@@ -556,6 +556,12 @@ if ( array() === $events && ! in_array( $template, array( 'template8', 'cedarbro
 if ( 'cedarbrook' === $template ) {
 	require_once __DIR__ . '/cedarbrook.php';
 	echo nextora_event_render_cedarbrook( $events, $attributes );
+	return;
+}
+
+if ( 'stillwater' === $template ) {
+	require_once __DIR__ . '/stillwater.php';
+	echo nextora_event_render_stillwater( $events, $attributes );
 	return;
 }
 

@@ -451,10 +451,22 @@ function nextora_parse_theme_preset( string $file, array $font_map ): ?array {
 		? $data['title']
 		: basename( $file, '.json' );
 
+	$layout_pattern = '/^[0-9]+(?:\.[0-9]+)?(?:px|rem|em|vw|%)$/';
+	$raw_wide_size  = $data['settings']['layout']['wideSize'] ?? null;
+	$wide_size      = is_string( $raw_wide_size ) && 1 === preg_match( $layout_pattern, trim( $raw_wide_size ) )
+		? trim( $raw_wide_size )
+		: null;
+	$raw_content_size = $data['settings']['layout']['contentSize'] ?? null;
+	$content_size     = is_string( $raw_content_size ) && 1 === preg_match( $layout_pattern, trim( $raw_content_size ) )
+		? trim( $raw_content_size )
+		: null;
+
 	return array(
 		'title'                  => $title,
 		'colors'                 => $colors,
 		'gradients'              => $gradients,
+		'wideSize'               => $wide_size,
+		'contentSize'            => $content_size,
 		'body'                   => $body,
 		'heading'                => $heading,
 		'button'                 => $button,
@@ -1065,6 +1077,12 @@ function nextora_get_theme_inline_css( array $theme ): string {
 	}
 	if ( ! empty( $theme['buttonFontWeight'] ) ) {
 		$root_rules[] = '--nextora-button-font-weight: ' . $theme['buttonFontWeight'] . ';';
+	}
+	if ( ! empty( $theme['wideSize'] ) ) {
+		$root_rules[] = '--wp--style--global--wide-size: ' . $theme['wideSize'] . ';';
+	}
+	if ( ! empty( $theme['contentSize'] ) ) {
+		$root_rules[] = '--wp--style--global--content-size: ' . $theme['contentSize'] . ';';
 	}
 
 	$css = ':root:root { ' . implode( ' ', $root_rules ) . ' }';

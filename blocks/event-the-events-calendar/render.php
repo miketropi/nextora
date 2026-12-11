@@ -604,7 +604,7 @@ if ( ! empty( $queried_posts ) && is_array( $queried_posts ) ) {
 			$month   = (string) tribe_get_start_date( $post_id, false, 'M' );
 			$weekday = (string) tribe_get_start_date( $post_id, false, 'D' );
 			$time    = (string) tribe_get_start_date( $post_id, false, 'g:i A' );
-			if ( 'cedarbrook' === $template ) {
+			if ( in_array( $template, array( 'cedarbrook', 'stillwater' ), true ) ) {
 				if ( 'yes' === get_post_meta( $post_id, '_EventAllDay', true ) ) {
 					$time = __( 'All day', 'nextora' );
 				} elseif ( '' !== $time && function_exists( 'tribe_get_end_date' ) ) {
@@ -649,7 +649,7 @@ if ( ! empty( $queried_posts ) && is_array( $queried_posts ) ) {
 			}
 		}
 
-		if ( in_array( $template, array( 'template8', 'cedarbrook' ), true ) && function_exists( 'tribe_get_venue' ) ) {
+		if ( in_array( $template, array( 'template8', 'cedarbrook', 'stillwater' ), true ) && function_exists( 'tribe_get_venue' ) ) {
 			$venue    = trim( wp_strip_all_tags( (string) tribe_get_venue( $post_id ) ) );
 			$location = implode( ', ', array_unique( array_filter( array( $venue, $location ) ) ) );
 		}
@@ -752,6 +752,12 @@ if ( ! empty( $queried_posts ) && is_array( $queried_posts ) ) {
 if ( 'cedarbrook' === $template ) {
 	require_once dirname( __DIR__ ) . '/event/cedarbrook.php';
 	echo nextora_event_render_cedarbrook( $events, $attributes );
+	return;
+}
+
+if ( 'stillwater' === $template ) {
+	require_once dirname( __DIR__ ) . '/event/stillwater.php';
+	echo nextora_event_render_stillwater( $events, $attributes );
 	return;
 }
 
