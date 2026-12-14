@@ -1,6 +1,6 @@
 import type { BlogListCarouselAttributes } from './types';
 
-export type BlogListCardTemplate = 'default' | 'template-1' | 'template-2' | 'template-3' | 'template-4' | 'template-5' | 'template-6' | 'template-7' | 'template-8' | 'template-9' | 'template-10';
+export type BlogListCardTemplate = 'default' | 'template-1' | 'template-2' | 'template-3' | 'template-4' | 'template-5' | 'template-6' | 'template-7' | 'template-8' | 'template-9' | 'template-10' | 'template-11';
 
 export const BLOG_LIST_TEMPLATE_OPTIONS: {
 	value: BlogListCardTemplate;
@@ -17,9 +17,13 @@ export const BLOG_LIST_TEMPLATE_OPTIONS: {
 	{ value: 'template-8', labelKey: 'Template 8 — Changtse' },
 	{ value: 'template-9', labelKey: 'Template 9 — Taboche News' },
 	{ value: 'template-10', labelKey: 'Template 10 — Jimara' },
+	{ value: 'template-11', labelKey: 'Template 11 — Ampato' },
 ];
 
 export function normalizeCardTemplate(value: string | undefined): BlogListCardTemplate {
+	if (value === 'template-11') {
+		return 'template-11';
+	}
 	if (value === 'template-10') {
 		return 'template-10';
 	}
@@ -76,6 +80,21 @@ export const RESET_COLOR_ATTRIBUTES: Partial<BlogListCarouselAttributes> = {
 export function getTemplateDefaultAttributes(
 	template: BlogListCardTemplate,
 ): Partial<BlogListCarouselAttributes> {
+	if (template === 'template-11') {
+		return {
+			layoutMode: 'grid', postsPerPage: 2, gridColumns: 1,
+			gridColumnGap: 0, gridRowGap: 60, spaceBetween: 30,
+			slidesPerView: 1, slidesPerViewTablet: 1, slidesPerViewMobile: 1,
+			showImage: true, imageAspectRatio: '3-2', imageBorderRadius: 14,
+			cardBorderRadius: 14, cardPadding: 36, showTitle: true,
+			titleFontSize: 'medium', titleLineClamp: 2,
+			showAuthor: true, showDate: true, dateFormat: 'F j, Y',
+			showCategory: false, showComments: false, showExcerpt: true,
+			showReadMore: true, readMoreText: 'Read more', cardLinkBehavior: 'title-only',
+			showArrows: false, showPagination: false, arrowsDesktopDotsMobile: false,
+			loop: false, autoplay: false,
+		};
+	}
 	if (template === 'template-10') {
 		return {
 			layoutMode: 'carousel', postsPerPage: 6, slidesPerView: 3,

@@ -31,6 +31,7 @@ export interface IconAttributes extends Record< string, unknown > {
 	iconAlign: IconAlign;
 	iconStyle: IconStyle;
 	borderRadius: number;
+	surfaceBorderWidth?: number;
 	surfacePadding: number;
 	surfaceBackgroundColor: string;
 	surfaceGradient: string;

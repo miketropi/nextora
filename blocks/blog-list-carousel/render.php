@@ -351,6 +351,21 @@ if ( ! function_exists( 'nextora_blc_get_template_defaults' ) ) {
 	 * @return array<string, mixed>
 	 */
 	function nextora_blc_get_template_defaults( string $template ): array {
+		if ( 'template-11' === $template ) {
+			return array(
+				'layoutMode' => 'grid', 'postsPerPage' => 2, 'gridColumns' => 1,
+				'gridColumnGap' => 0, 'gridRowGap' => 60, 'spaceBetween' => 30,
+				'slidesPerView' => 1, 'slidesPerViewTablet' => 1, 'slidesPerViewMobile' => 1,
+				'showImage' => true, 'imageAspectRatio' => '3-2', 'imageBorderRadius' => 14,
+				'cardBorderRadius' => 14, 'cardPadding' => 36, 'showTitle' => true,
+				'titleFontSize' => 'medium', 'titleLineClamp' => 2,
+				'showAuthor' => true, 'showDate' => true, 'dateFormat' => 'F j, Y',
+				'showCategory' => false, 'showComments' => false, 'showExcerpt' => true,
+				'showReadMore' => true, 'readMoreText' => 'Read more', 'cardLinkBehavior' => 'title-only',
+				'showArrows' => false, 'showPagination' => false, 'arrowsDesktopDotsMobile' => false,
+				'loop' => false, 'autoplay' => false,
+			);
+		}
 		if ( 'template-10' === $template ) {
 			return array(
 				'layoutMode' => 'carousel', 'postsPerPage' => 6, 'slidesPerView' => 3,
@@ -597,7 +612,7 @@ if ( ! function_exists( 'nextora_blc_get_template_defaults' ) ) {
 
 // ── Normalize template & merge template defaults ──
 $card_template_raw = isset( $attributes['cardTemplate'] ) ? (string) $attributes['cardTemplate'] : 'default';
-$card_template     = in_array( $card_template_raw, array( 'template-7', 'template-8', 'template-9', 'template-10' ), true ) ? $card_template_raw : ( in_array( $card_template_raw, array( 'template-1', 'news-grid' ), true )
+$card_template     = in_array( $card_template_raw, array( 'template-7', 'template-8', 'template-9', 'template-10', 'template-11' ), true ) ? $card_template_raw : ( in_array( $card_template_raw, array( 'template-1', 'news-grid' ), true )
 	? 'template-1'
 	: ( in_array( $card_template_raw, array( 'template-2' ), true ) ? 'template-2'
 	: ( in_array( $card_template_raw, array( 'template-3', 'overlay-grid' ), true ) ? 'template-3'
@@ -606,9 +621,15 @@ $card_template     = in_array( $card_template_raw, array( 'template-7', 'templat
 	: ( in_array( $card_template_raw, array( 'template-6' ), true ) ? 'template-6' : 'default' ) ) ) ) ) );
 
 $template_defaults = nextora_blc_get_template_defaults( $card_template );
+if ( 'template-11' !== $card_template ) {
+	$attributes = array_merge(
+		array( 'postsPerPage' => 6, 'slidesPerView' => 3, 'slidesPerViewTablet' => 2, 'showReadMore' => false, 'readMoreText' => 'Read More →' ),
+		$attributes,
+	);
+}
 // These defaults moved out of block.json so Changtse options can serialize even
 // when they match the former generic defaults. Preserve older cards unchanged.
-if ( ! in_array( $card_template, array( 'template-8', 'template-9', 'template-10' ), true ) ) {
+if ( ! in_array( $card_template, array( 'template-8', 'template-9', 'template-10', 'template-11' ), true ) ) {
 	$attributes = array_merge(
 		array(
 			'gridColumnGap' => 24, 'gridRowGap' => 24, 'imageAspectRatio' => '4-3',
@@ -840,6 +861,9 @@ $layout_mode = isset( $attributes['layoutMode'] ) && in_array( $attributes['layo
 	? (string) $attributes['layoutMode']
 	: ( isset( $template_defaults['layoutMode'] ) ? (string) $template_defaults['layoutMode'] : 'carousel' );
 $grid_cols   = isset( $attributes['gridColumns'] ) ? max( 1, min( 6, (int) $attributes['gridColumns'] ) ) : (int) ( $template_defaults['gridColumns'] ?? 3 );
+if ( 'template-11' === $card_template ) {
+	$grid_cols = 1;
+}
 $grid_min    = isset( $attributes['gridMinWidth'] ) ? max( 480, min( 1200, (int) $attributes['gridMinWidth'] ) ) : 981;
 $grid_col_gap = isset( $attributes['gridColumnGap'] )
     ? max( 0, min( 60, (int) $attributes['gridColumnGap'] ) )
@@ -1111,7 +1135,7 @@ while ( $query->have_posts() ) :
             $excerpt = mb_substr( $excerpt, 0, $excerpt_length ) . '…';
         }
         if ( '' !== $excerpt ) {
-            $excerpt_classes = 'nextora-blc__card-excerpt';
+            $excerpt_classes = 'template-11' === $card_template ? 'nextora-blc__ampato-excerpt' : 'nextora-blc__card-excerpt';
             if ( '' !== $excerpt_font_size ) {
                 $excerpt_classes .= ' has-' . sanitize_html_class( $excerpt_font_size ) . '-font-size';
             }
@@ -1125,7 +1149,39 @@ while ( $query->have_posts() ) :
 
     // Meta
     $meta_html = '';
-    if ( 'template-1' === $card_template ) {
+    if ( 'template-11' === $card_template ) {
+		$meta_items = array();
+		if ( $show_author ) {
+			$meta_items[] = sprintf(
+				'<span>%1$s <a href="%2$s">%3$s</a></span>',
+				esc_html__( 'by', 'nextora' ),
+				esc_url( get_author_posts_url( (int) get_the_author_meta( 'ID' ) ) ),
+				esc_html( (string) get_the_author() ),
+			);
+		}
+		if ( $show_date ) {
+			$meta_items[] = sprintf(
+				'<time datetime="%1$s">%2$s</time>',
+				esc_attr( (string) get_the_date( 'c' ) ),
+				esc_html( (string) get_the_date( $date_format ) ),
+			);
+		}
+		if ( $show_category ) {
+			$meta_items[] = get_the_category_list( ', ' );
+		}
+		if ( $show_comments ) {
+			$meta_items[] = sprintf(
+				'<a href="%1$s">%2$s</a>',
+				esc_url( (string) get_comments_link() ),
+				esc_html( sprintf(
+					/* translators: %s: number of comments. */
+					_n( '%s comment', '%s comments', (int) get_comments_number(), 'nextora' ),
+					number_format_i18n( (int) get_comments_number() ),
+				) ),
+			);
+		}
+		$meta_html = array() === $meta_items ? '' : '<div class="nextora-blc__ampato-meta has-small-font-size ' . esc_attr( $meta_color_props['class'] ) . '" style="' . esc_attr( $meta_color_props['style'] ) . '">' . implode( '', $meta_items ) . '</div>';
+	} elseif ( 'template-1' === $card_template ) {
         $meta_items = array();
         if ( $show_date ) {
             $meta_items[] = sprintf(
@@ -1351,20 +1407,29 @@ while ( $query->have_posts() ) :
 		if ( in_array( $card_template, array( 'template-1', 'template-2', 'template-4', 'template-5', 'template-6' ), true ) ) {
 			$read_more_classes .= ' nextora-blc__card-readmore--' . $card_template;
 		}
-		if ( 'template-5' === $card_template ) {
+		if ( in_array( $card_template, array( 'template-5', 'template-11' ), true ) ) {
 			$read_more_classes .= ' wp-element-button';
 		}
 		if ( '' !== $read_more_color_props['class'] ) {
 			$read_more_classes .= ' ' . $read_more_color_props['class'];
 		}
 		$read_more_style_attr = '' !== $read_more_color_props['style'] ? ' style="' . esc_attr( $read_more_color_props['style'] ) . '"' : '';
+		$read_more_label_attr = '';
+		if ( 'template-11' === $card_template ) {
+			$read_more_label_attr = ' aria-label="' . esc_attr( sprintf(
+				'%s: %s',
+				wp_specialchars_decode( $read_more_text ),
+				$title,
+			) ) . '"';
+		}
 		$read_more_html  = sprintf(
-			'<a href="%1$s" class="%2$s"%3$s>%4$s%5$s</a>',
+			'<a href="%1$s" class="%2$s"%3$s%6$s>%4$s%5$s</a>',
 			$permalink,
 			esc_attr( $read_more_classes ),
 			$read_more_style_attr,
 			$read_more_text,
 			$read_more_arrow,
+			$read_more_label_attr,
 		);
     }
 
@@ -1389,7 +1454,7 @@ while ( $query->have_posts() ) :
 		$card_body = $meta_html . $title_html . $excerpt_html . $author_html . $read_more_html;
 	} elseif ( 'template-7' === $card_template ) {
 		$card_body = $title_html . $excerpt_html . $read_more_html;
-	} elseif ( 'template-6' === $card_template ) {
+	} elseif ( in_array( $card_template, array( 'template-6', 'template-11' ), true ) ) {
 		$card_body = $meta_html . $title_html . $excerpt_html . $read_more_html;
 	} elseif ( 'template-3' === $card_template ) {
 		$card_body = $title_html . $meta_html . $excerpt_html . $read_more_html;
@@ -1408,13 +1473,28 @@ while ( $query->have_posts() ) :
 	if ( in_array( $card_template, array( 'template-1', 'template-2', 'template-3', 'template-4', 'template-5', 'template-6', 'template-8', 'template-9' ), true ) ) {
 		$card_class .= ' nextora-blc__card--' . $card_template;
 	}
-	if ( '' !== $card_bg_props['class'] ) {
+	if ( 'template-11' === $card_template ) {
+		$card_class .= ' nextora-blc__card--template-11';
+		if ( ! $show_image ) {
+			$card_class .= ' nextora-blc__card--ampato-no-image';
+		}
+	}
+	if ( '' !== $card_bg_props['class'] && 'template-11' !== $card_template ) {
 		$card_class .= ' ' . $card_bg_props['class'];
 	}
 	$card_style_attr = '' !== $card_bg_props['style'] ? ' style="' . esc_attr( $card_bg_props['style'] ) . '"' : '';
 
     // Card wrapper
-	if ( 'template-10' === $card_template ) {
+	if ( 'template-11' === $card_template ) {
+		$cards_html .= sprintf(
+			'<div class="swiper-slide"><article class="%1$s">%2$s<div class="nextora-blc__ampato-body %3$s" style="%4$s">%5$s</div></article></div>',
+			esc_attr( $card_class ),
+			$image_html,
+			esc_attr( $card_bg_props['class'] ),
+			esc_attr( $card_bg_props['style'] ),
+			$card_body,
+		);
+	} elseif ( 'template-10' === $card_template ) {
 		$meta_items = array();
 		if ( $show_author ) {
 			$meta_items[] = sprintf(

@@ -206,8 +206,17 @@ const layoutModeOptions = [
 ];
 
 export default function BlogListCarouselEdit({ attributes, setAttributes }: EditProps) {
+	// Preserve former schema defaults for existing templates, while allowing Ampato
+	// overrides (including false and the former defaults) to survive serialization.
+	if (attributes.cardTemplate !== 'template-11') {
+		const legacyDefaults: Partial<BlogListCarouselAttributes> = {
+			postsPerPage: 6, slidesPerView: 3, slidesPerViewTablet: 2,
+			showReadMore: false, readMoreText: 'Read More →',
+		};
+		attributes = { ...legacyDefaults, ...attributes };
+	}
 	// Resolve template-dependent defaults without swallowing explicit false/zero values.
-	if (attributes.cardTemplate === 'template-8' || attributes.cardTemplate === 'template-9' || attributes.cardTemplate === 'template-10') {
+	if (attributes.cardTemplate === 'template-8' || attributes.cardTemplate === 'template-9' || attributes.cardTemplate === 'template-10' || attributes.cardTemplate === 'template-11') {
 		attributes = { ...getTemplateDefaultAttributes(attributes.cardTemplate), ...attributes };
 	}
 	const colorPalette = useThemeColorPalette();
@@ -518,7 +527,7 @@ export default function BlogListCarouselEdit({ attributes, setAttributes }: Edit
 						value={cardPadding}
 						onChange={(v) => setAttributes({ cardPadding: v ?? 0 })}
 						min={0}
-						max={cardTemplate === 'template-1' || cardTemplate === 'template-4' || cardTemplate === 'template-6' || cardTemplate === 'template-10' ? 64 : cardTemplate === 'template-2' ? 12 : 24}
+						max={cardTemplate === 'template-1' || cardTemplate === 'template-4' || cardTemplate === 'template-6' || cardTemplate === 'template-10' || cardTemplate === 'template-11' ? 64 : cardTemplate === 'template-2' ? 12 : 24}
 					/>
 					)}
 				<ToggleControl
@@ -716,7 +725,9 @@ export default function BlogListCarouselEdit({ attributes, setAttributes }: Edit
 						label={__('Desktop layout', 'nextora')}
 						help={
 							layoutMode === 'grid'
-								? __(
+								? cardTemplate === 'template-11'
+									? __('Alternating article rows stack vertically on mobile.', 'nextora')
+									: __(
 										'Desktop shows a grid; tablet and mobile use a carousel.',
 										'nextora',
 									)
@@ -733,7 +744,7 @@ export default function BlogListCarouselEdit({ attributes, setAttributes }: Edit
 					/>
 				{layoutMode === 'grid' ? (
 					<>
-						{cardTemplate !== 'template-2' && (
+						{cardTemplate !== 'template-2' && cardTemplate !== 'template-11' && (
 							<RangeControl
 								label={__('Grid columns', 'nextora')}
 								value={gridColumns}
@@ -742,7 +753,7 @@ export default function BlogListCarouselEdit({ attributes, setAttributes }: Edit
 								max={6}
 							/>
 						)}
-						{cardTemplate !== 'template-2' && (
+						{cardTemplate !== 'template-2' && cardTemplate !== 'template-11' && (
 							<RangeControl
 								label={__('Column gap (px)', 'nextora')}
 								value={gridColumnGap}

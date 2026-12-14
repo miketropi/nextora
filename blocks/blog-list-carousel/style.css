@@ -2,6 +2,145 @@
  * nextora/blog-list-carousel — front-end styles.
  */
 
+/* Template 11 — Ampato: alternating images and overlapping editorial panels. */
+.nextora-blog-list-carousel--template-template-11,
+.nextora-blog-list-carousel--template-template-11 *,
+.nextora-blog-list-carousel--template-template-11 *::before,
+.nextora-blog-list-carousel--template-template-11 *::after {
+	box-sizing: border-box;
+}
+
+.nextora-blog-list-carousel--template-template-11 .nextora-blc__card {
+	position: relative;
+	display: grid;
+	grid-template-columns: 55% 45%;
+	align-items: center;
+	width: 100%;
+	overflow: visible;
+	background: transparent;
+	border-radius: 0;
+}
+
+.nextora-blog-list-carousel--template-template-11 .nextora-blc__card-image {
+	grid-area: 1 / 1;
+	min-width: 0;
+	margin: 0;
+}
+
+.nextora-blog-list-carousel--template-template-11 .nextora-blc__ampato-body {
+	position: relative;
+	z-index: 2;
+	grid-area: 1 / 2;
+	min-width: 0;
+	margin-left: -70px;
+	padding: var(--nextora-blc-card-padding, 36px);
+	background: var(--nextora-blc-card-bg, var(--wp--preset--color--base));
+	border: 1px solid var(--nextora-blc-card-border-color, transparent);
+	border-radius: var(--nextora-blc-card-radius, 14px);
+	box-shadow: 0 14px 40px rgb(from var(--wp--preset--color--contrast) r g b / 0.1);
+}
+
+.nextora-blog-list-carousel--template-template-11 .swiper-slide:nth-child(even) .nextora-blc__card {
+	grid-template-columns: 45% 55%;
+}
+
+.nextora-blog-list-carousel--template-template-11 .swiper-slide:nth-child(even) .nextora-blc__card-image {
+	grid-column: 2;
+}
+
+.nextora-blog-list-carousel--template-template-11 .swiper-slide:nth-child(even) .nextora-blc__ampato-body {
+	grid-column: 1;
+	margin-left: 0;
+	margin-right: -70px;
+	text-align: right;
+}
+
+.nextora-blog-list-carousel--template-template-11 .nextora-blc__ampato-meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 26px;
+	margin: 0 0 10px;
+}
+
+.nextora-blog-list-carousel--template-template-11 .nextora-blc__ampato-meta a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.nextora-blog-list-carousel--template-template-11 .nextora-blc__ampato-meta a:is(:hover, :focus-visible) {
+	color: var(--wp--preset--color--primary);
+}
+
+.nextora-blog-list-carousel--template-template-11 .swiper-slide:nth-child(even) .nextora-blc__ampato-meta {
+	justify-content: flex-end;
+}
+
+.nextora-blog-list-carousel--template-template-11 .nextora-blc__card .nextora-blc__card-title {
+	margin: 0 0 16px;
+	font-weight: 600;
+	line-height: 1.35;
+}
+
+.nextora-blog-list-carousel--template-template-11 .nextora-blc__ampato-excerpt {
+	display: -webkit-box;
+	-webkit-line-clamp: var(--nextora-blc-excerpt-clamp, 3);
+	line-clamp: var(--nextora-blc-excerpt-clamp, 3);
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	margin: 0 0 20px;
+	line-height: 1.6;
+}
+
+.nextora-blog-list-carousel--template-template-11 .nextora-blc__card-readmore {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 8px;
+	text-decoration: none;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+}
+
+.nextora-blog-list-carousel--template-template-11 a:focus-visible {
+	outline: 2px solid var(--wp--preset--color--contrast);
+	outline-offset: 3px;
+}
+
+.nextora-blog-list-carousel--template-template-11 .nextora-blc__card--ampato-no-image {
+	display: block;
+}
+
+@media (max-width: 900px) {
+	.nextora-blog-list-carousel--template-template-11 :is(.swiper-slide, .swiper-slide:nth-child(even)) .nextora-blc__card {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.nextora-blog-list-carousel--template-template-11 :is(.swiper-slide, .swiper-slide:nth-child(even)) .nextora-blc__card-image {
+		grid-area: 1 / 1;
+	}
+
+	.nextora-blog-list-carousel--template-template-11 :is(.swiper-slide, .swiper-slide:nth-child(even)) .nextora-blc__ampato-body {
+		grid-area: 2 / 1;
+		margin: -50px 20px 0;
+		text-align: left;
+	}
+
+	.nextora-blog-list-carousel--template-template-11 :is(.swiper-slide, .swiper-slide:nth-child(even)) .nextora-blc__ampato-meta {
+		justify-content: flex-start;
+	}
+}
+
+@media (max-width: 600px) {
+	.nextora-blog-list-carousel--template-template-11 :is(.swiper-slide, .swiper-slide:nth-child(even)) .nextora-blc__ampato-body {
+		margin: -40px 0 0;
+		padding: min(var(--nextora-blc-card-padding, 36px), 26px) min(var(--nextora-blc-card-padding, 36px), 22px);
+	}
+}
+
+.nextora-blog-list-carousel--template-template-11 .swiper-slide .nextora-blc__card--ampato-no-image .nextora-blc__ampato-body {
+	margin: 0;
+}
+
 /* Template 10 — Jimara: portrait image with bottom-aligned editorial content. */
 .nextora-blog-list-carousel--template-template-10 .nextora-blc__card {
 	position: relative;
@@ -765,7 +904,7 @@
 	transition: color 0.2s;
 }
 
-.nextora-blc__card:hover .nextora-blc__card-title {
+.nextora-blc__card:where(:not(.nextora-blc__card--template-11)):hover .nextora-blc__card-title {
 	color: var(--nextora-blc-dot-active, var(--wp--preset--color--primary, currentColor));
 }
 

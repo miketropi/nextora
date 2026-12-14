@@ -104,12 +104,10 @@
       ]
     },
     "showQuoteIcon": {
-      "type": "boolean",
-      "default": false
+      "type": "boolean"
     },
     "quoteIconSize": {
-      "type": "number",
-      "default": 32
+      "type": "number"
     },
     "showTopIcon": {
       "type": "boolean",
@@ -168,8 +166,7 @@
       "default": true
     },
     "showArrows": {
-      "type": "boolean",
-      "default": false
+      "type": "boolean"
     },
     "arrowPosition": {
       "type": "string",
@@ -216,8 +213,7 @@
       "default": ""
     },
     "contentMaxWidth": {
-      "type": "string",
-      "default": "680px"
+      "type": "string"
     },
     "paddingTop": {
       "type": "number",
@@ -248,8 +244,7 @@
       "default": ""
     },
     "quoteFontFamily": {
-      "type": "string",
-      "default": ""
+      "type": "string"
     },
     "quoteFontSize": {
       "type": "string",
@@ -260,8 +255,7 @@
       "default": ""
     },
     "authorColor": {
-      "type": "string",
-      "default": ""
+      "type": "string"
     },
     "authorNameColor": {
       "type": "string",

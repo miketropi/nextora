@@ -62,8 +62,7 @@
       "default": "post"
     },
     "postsPerPage": {
-      "type": "number",
-      "default": 6
+      "type": "number"
     },
     "orderBy": {
       "type": "string",
@@ -169,12 +168,10 @@
       "type": "boolean"
     },
     "showReadMore": {
-      "type": "boolean",
-      "default": false
+      "type": "boolean"
     },
     "readMoreText": {
-      "type": "string",
-      "default": "Read More →"
+      "type": "string"
     },
     "readMoreColor": {
       "type": "string",
@@ -184,12 +181,10 @@
       "type": "string"
     },
     "slidesPerView": {
-      "type": "number",
-      "default": 3
+      "type": "number"
     },
     "slidesPerViewTablet": {
-      "type": "number",
-      "default": 2
+      "type": "number"
     },
     "slidesPerViewMobile": {
       "type": "number"

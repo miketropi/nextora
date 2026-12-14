@@ -2,6 +2,10 @@
  * Testimonial carousel — front-end styles.
  */
 
+.nextora-testimonial-carousel__controls {
+	display: contents;
+}
+
 .wp-block-nextora-testimonial-carousel,
 .wp-block-nextora-testimonial-carousel *,
 .nextora-testimonial-carousel,
@@ -520,5 +524,222 @@
 @media (max-width: 639.98px) {
 	.nextora-testimonial-carousel.has-edge-fade-mobile .nextora-testimonial-carousel__edge-overlay {
 		display: block;
+	}
+}
+
+/* Template 2 — Ampato: portrait, quotation mark, and review. */
+.nextora-testimonial-carousel--template-2 .nextora-testimonial-carousel__inner {
+	width: 100%;
+	min-width: 0;
+}
+
+/* Swiper must measure the available width, not its flex track's intrinsic width. */
+.nextora-testimonial-carousel--template-2 .nextora-testimonial-carousel__carousel-root,
+.nextora-testimonial-carousel--template-2 .nextora-testimonial-carousel__swiper {
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+}
+
+.nextora-testimonial-carousel .nextora-testimonial-carousel__slide--t2 {
+	display: grid;
+	grid-template-columns: 280px var(--nextora-testimonial-quote-icon-size, 56px) minmax(0, 1fr);
+	grid-template-rows: auto auto;
+	column-gap: 40px;
+	row-gap: 20px;
+	align-content: center;
+	align-items: center;
+	width: 100%;
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	text-align: start;
+}
+
+.nextora-testimonial-carousel__slide--t2 .nextora-testimonial-carousel__slide-author {
+	display: contents;
+}
+
+.nextora-testimonial-carousel__slide--t2 .nextora-testimonial-carousel__slide-author-photo {
+	grid-column: 1;
+	grid-row: 1 / 3;
+	width: 280px;
+	height: 280px;
+	object-position: 50% 20%;
+}
+
+.nextora-testimonial-carousel__slide--t2 .nextora-testimonial-carousel__slide-quote-icon {
+	grid-column: 2;
+	grid-row: 1 / 3;
+	margin: 0;
+	color: var(--wp--preset--color--contrast);
+}
+
+.nextora-testimonial-carousel__slide--t2 .nextora-testimonial-carousel__review-body {
+	grid-column: 3;
+	grid-row: 1;
+	align-self: end;
+	min-width: 0;
+}
+
+.nextora-testimonial-carousel__slide--t2 .nextora-testimonial-carousel__slide-rating {
+	justify-content: flex-start;
+}
+
+.nextora-testimonial-carousel__slide--t2 .nextora-testimonial-carousel__slide-rating svg {
+	width: 24px;
+	height: 24px;
+}
+
+.nextora-testimonial-carousel__slide--t2 .nextora-testimonial-carousel__slide-quote {
+	font-size: calc(var(--nextora-testimonial-quote-size, var(--wp--preset--font-size--medium)) * 0.9);
+	font-weight: 400;
+	line-height: 1.75;
+	margin: 0;
+}
+
+.nextora-testimonial-carousel__slide--t2 .nextora-testimonial-carousel__slide-author-text {
+	grid-column: 3;
+	grid-row: 2;
+	align-self: start;
+	text-align: start;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.nextora-testimonial-carousel__slide--t2 .nextora-testimonial-carousel__slide-author-name {
+	font-family: var(--nextora-testimonial-quote-font-family, var(--wp--preset--font-family--heading));
+	font-size: var(--wp--preset--font-size--medium);
+	font-weight: 600;
+}
+
+.nextora-testimonial-carousel__slide--t2 .nextora-testimonial-carousel__slide-author-role {
+	text-transform: uppercase;
+	font-size: var(--wp--preset--font-size--small);
+	font-weight: 500;
+}
+
+.nextora-testimonial-carousel--template-2 .nextora-testimonial-carousel__controls {
+	display: grid;
+	grid-template-columns: auto auto auto;
+	align-items: center;
+	justify-content: center;
+	gap: 16px;
+	margin-top: 28px;
+}
+
+.nextora-testimonial-carousel--template-2 .nextora-testimonial-carousel__controls:empty {
+	display: none;
+}
+
+.nextora-testimonial-carousel--template-2 .nextora-testimonial-carousel__pagination {
+	grid-column: 2;
+	grid-row: 1;
+	position: static;
+	inset: auto;
+	margin: 0;
+}
+
+.nextora-testimonial-carousel--template-2 .nextora-testimonial-carousel__arrows--below-dots {
+	display: contents;
+}
+
+.nextora-testimonial-carousel--template-2 .nextora-testimonial-carousel__arrow {
+	width: 44px;
+	height: 44px;
+	padding: 0;
+}
+
+.nextora-testimonial-carousel--template-2 .nextora-testimonial-carousel__arrow svg {
+	display: block;
+	width: 24px;
+	height: 24px;
+	flex-shrink: 0;
+}
+
+.nextora-testimonial-carousel--template-2 .nextora-testimonial-carousel__arrow:hover,
+.nextora-testimonial-carousel--template-2 .nextora-testimonial-carousel__arrow:focus-visible {
+	background: var(--nextora-header-button-bg, var(--wp--preset--color--primary));
+}
+
+.nextora-testimonial-carousel--template-2 .nextora-testimonial-carousel__arrows--below-dots .nextora-testimonial-carousel__arrow--prev {
+	grid-column: 1;
+	grid-row: 1;
+}
+
+.nextora-testimonial-carousel--template-2 .nextora-testimonial-carousel__arrows--below-dots .nextora-testimonial-carousel__arrow--next {
+	grid-column: 3;
+	grid-row: 1;
+}
+
+.nextora-testimonial-carousel--template-2 button:focus-visible {
+	outline: 2px solid var(--wp--preset--color--contrast);
+	outline-offset: 4px;
+}
+
+@media (max-width: 1024px) {
+	.nextora-testimonial-carousel .nextora-testimonial-carousel__slide--t2 {
+		grid-template-columns: 180px minmax(0, 1fr);
+		column-gap: 24px;
+	}
+
+	.nextora-testimonial-carousel__slide--t2 .nextora-testimonial-carousel__slide-author-photo {
+		width: 180px;
+		height: 180px;
+	}
+
+	.nextora-testimonial-carousel__slide--t2 .nextora-testimonial-carousel__slide-quote-icon {
+		display: none;
+	}
+
+	.nextora-testimonial-carousel__slide--t2 .nextora-testimonial-carousel__review-body,
+	.nextora-testimonial-carousel__slide--t2 .nextora-testimonial-carousel__slide-author-text {
+		grid-column: 2;
+	}
+}
+
+@media (max-width: 640px) {
+	.nextora-testimonial-carousel .nextora-testimonial-carousel__slide--t2 {
+		grid-template-columns: minmax(0, 1fr);
+		justify-items: center;
+		text-align: center;
+	}
+
+	.nextora-testimonial-carousel__slide--t2 .nextora-testimonial-carousel__slide-author-photo {
+		grid-row: 1;
+		width: 140px;
+		height: 140px;
+	}
+
+	.nextora-testimonial-carousel__slide--t2 .nextora-testimonial-carousel__review-body {
+		grid-column: 1;
+		grid-row: 2;
+	}
+
+	.nextora-testimonial-carousel__slide--t2 .nextora-testimonial-carousel__slide-rating {
+		justify-content: center;
+	}
+
+	.nextora-testimonial-carousel__slide--t2 .nextora-testimonial-carousel__slide-author-text {
+		grid-column: 1;
+		grid-row: 3;
+		align-items: center;
+		text-align: center;
+	}
+}
+
+@media (max-width: 767px) {
+	.nextora-testimonial-carousel__slide--t2 .nextora-testimonial-carousel__slide-quote {
+		font-size: calc(var(--nextora-testimonial-quote-size, var(--wp--preset--font-size--medium)) * 0.9) !important;
+		line-height: 1.75 !important;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.nextora-testimonial-carousel--template-2 .swiper-wrapper,
+	.nextora-testimonial-carousel--template-2 .swiper-slide,
+	.nextora-testimonial-carousel--template-2 .swiper-pagination-bullet {
+		transition-duration: 0ms !important;
 	}
 }
