@@ -1,6 +1,6 @@
 // @ts-nocheck
 import type { CSSProperties } from 'react';
-import { useState, useCallback } from '@wordpress/element';
+import { Fragment, useState, useCallback } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import {
 	InspectorControls,
@@ -32,6 +32,7 @@ import type {
 import { TESTIMONIAL_CAROUSEL_MEDIA_TYPES } from './types';
 import {
 	buildSectionStyleVars,
+	getTemplateDefaultAttributes,
 	createTestimonialId,
 	normalizeTestimonials,
 	normalizeTrustAvatars,
@@ -42,6 +43,7 @@ import {
 	normalizeColorForStorage,
 	colorValueForPicker,
 	useThemeColorPalette,
+	getTestimonialColorProps,
 } from './color-utils';
 import { useFontFamilyOptions } from '../box-icon/font-family-utils';
 import { ChevronLeftIcon, ChevronRightIcon, StarRating, TopIconSvg } from './icons';
@@ -60,6 +62,7 @@ interface WPMedia {
 const templateStyleOptions = [
 	{ label: __('Default', 'nextora'), value: 'default' },
 	{ label: __('Template 1', 'nextora'), value: 'template-1' },
+	{ label: __('Template 2 – Ampato', 'nextora'), value: 'template-2' },
 ];
 
 const iconTypeOptions = [
@@ -308,6 +311,7 @@ function TestimonialItemModal({ item, authorPhotoUrl, onSave, onClose }: Testimo
 
 export default function TestimonialCarouselEdit({ attributes, setAttributes }: EditProps) {
 	const [editingId, setEditingId] = useState<string | null>(null);
+	const [activeReview, setActiveReview] = useState(0);
 	const palette = useThemeColorPalette();
 	const fontFamilyOptions = useFontFamilyOptions();
 	const themeFontSizes = useSetting('typography.fontSizes') || [];
@@ -339,14 +343,15 @@ export default function TestimonialCarouselEdit({ attributes, setAttributes }: E
 		}
 	});
 
+	const templateDefaults = getTemplateDefaultAttributes(attributes.templateStyle ?? 'default');
 	const {
 		templateStyle = 'default',
 		itemsPerViewDesktop = 3,
 		itemsPerViewTablet = 2,
 		itemsPerViewMobile = 1,
 		cardGap = 22,
-		showQuoteIcon = false,
-		quoteIconSize = 32,
+		showQuoteIcon = templateDefaults.showQuoteIcon,
+		quoteIconSize = templateDefaults.quoteIconSize,
 		showTopIcon = true,
 		topIconType = 'sparkle',
 		customIconSvg = '',
@@ -361,7 +366,7 @@ export default function TestimonialCarouselEdit({ attributes, setAttributes }: E
 		pauseOnHover = true,
 		loop = true,
 		showPagination = true,
-		showArrows = false,
+		showArrows = templateDefaults.showArrows,
 		arrowPosition = 'below-dots',
 		showTrustIndicator = true,
 		trustText = '',
@@ -372,7 +377,7 @@ export default function TestimonialCarouselEdit({ attributes, setAttributes }: E
 		trustAvatarFallback = 'initials',
 		trustPosition = 'below-quote',
 		backgroundColor = '',
-		contentMaxWidth = '680px',
+		contentMaxWidth = templateDefaults.contentMaxWidth,
 		paddingTop = 80,
 		paddingBottom = 80,
 		paginationColor = '',
@@ -380,20 +385,26 @@ export default function TestimonialCarouselEdit({ attributes, setAttributes }: E
 		arrowColor = '',
 		arrowBorderColor = '',
 		quoteColor = '',
-		quoteFontFamily = '',
+		quoteFontFamily = templateDefaults.quoteFontFamily,
 		quoteFontSize = '',
 		labelColor = '',
-		authorColor = '',
+		authorColor = templateDefaults.authorColor,
 		authorNameColor = '',
 		trustColor = '',
 		starColor = '',
 		enableScrollAnimation = true,
 		edgeFadeColor = '',
 	} = attributes;
+	const isAmpato = templateStyle === 'template-2';
+	const QuoteWrapper = isAmpato ? 'div' : Fragment;
+	const activeReviewIndex = activeReview % Math.max(1, testimonials.length);
+	const moveReview = (delta: number): void => {
+		setActiveReview((activeReviewIndex + delta + testimonials.length) % Math.max(1, testimonials.length));
+	};
 
-	const isDesktopFractional = (itemsPerViewDesktop % 1) !== 0;
-	const isTabletFractional = (itemsPerViewTablet % 1) !== 0;
-	const isMobileFractional = (itemsPerViewMobile % 1) !== 0;
+	const isDesktopFractional = !isAmpato && (itemsPerViewDesktop % 1) !== 0;
+	const isTabletFractional = !isAmpato && (itemsPerViewTablet % 1) !== 0;
+	const isMobileFractional = !isAmpato && (itemsPerViewMobile % 1) !== 0;
 	const hasAnyFractional = isDesktopFractional || isTabletFractional || isMobileFractional;
 
 	const blockProps = useBlockProps({
@@ -401,6 +412,7 @@ export default function TestimonialCarouselEdit({ attributes, setAttributes }: E
 			'nextora-testimonial-carousel',
 			'nextora-testimonial-carousel--editor',
 			templateStyle === 'template-1' ? 'nextora-testimonial-carousel--template-1' : '',
+			isAmpato ? 'nextora-testimonial-carousel--template-2' : '',
 			showArrows && arrowPosition === 'sides' ? 'nextora-testimonial-carousel--arrows-sides' : '',
 			isDesktopFractional ? 'has-edge-fade-desktop' : '',
 			isTabletFractional ? 'has-edge-fade-tablet' : '',
@@ -425,7 +437,7 @@ export default function TestimonialCarouselEdit({ attributes, setAttributes }: E
 			authorColor,
 			authorNameColor,
 			trustColor,
-			starColor,
+			starColor: starColor || (isAmpato ? 'primary' : ''),
 			trustAvatarSize,
 			trustAvatarOverlap,
 			trustAvatarBorderWidth,
@@ -565,7 +577,7 @@ export default function TestimonialCarouselEdit({ attributes, setAttributes }: E
 					/>
 				</PanelBody>
 
-				{templateStyle !== 'template-1' && (
+				{templateStyle === 'default' && (
 				<PanelBody title={__('Top decorator', 'nextora')} initialOpen={false}>
 					<ToggleControl
 						label={__('Show icon', 'nextora')}
@@ -611,7 +623,7 @@ export default function TestimonialCarouselEdit({ attributes, setAttributes }: E
 				)}
 
 				<PanelBody title={__('Testimonials', 'nextora')} initialOpen>
-					{templateStyle === 'default' && (
+					{templateStyle !== 'template-1' && (
 						<ToggleControl
 							label={__('Show quote icon', 'nextora')}
 							help={__('Display a quotation-mark icon above each testimonial quote.', 'nextora')}
@@ -619,7 +631,7 @@ export default function TestimonialCarouselEdit({ attributes, setAttributes }: E
 							onChange={(v) => setAttributes({ showQuoteIcon: v })}
 						/>
 					)}
-					{templateStyle === 'default' && showQuoteIcon && (
+					{templateStyle !== 'template-1' && showQuoteIcon && (
 						<RangeControl
 							label={__('Quote icon size (px)', 'nextora')}
 							value={quoteIconSize}
@@ -849,7 +861,7 @@ export default function TestimonialCarouselEdit({ attributes, setAttributes }: E
 					)}
 				</PanelBody>
 
-				{templateStyle !== 'template-1' && (
+				{templateStyle === 'default' && (
 					<PanelBody title={__('Trust indicator', 'nextora')} initialOpen={false}>
 						<ToggleControl
 							label={__('Show trust indicator', 'nextora')}
@@ -953,13 +965,13 @@ export default function TestimonialCarouselEdit({ attributes, setAttributes }: E
 							onChange: (v) => setAttributes({ backgroundColor: normalizeColorForStorage(v, palette) }),
 							label: __('Background', 'nextora'),
 						},
-						{
+						...(!isAmpato ? [{
 							value: colorValueForPicker(edgeFadeColor, palette),
 							onChange: (v: string | undefined) =>
 								setAttributes({ edgeFadeColor: normalizeColorForStorage(v, palette) }),
 							label: __('Edge fade overlay', 'nextora'),
-						},
-						...(templateStyle !== 'template-1'
+						}] : []),
+						...(templateStyle === 'default'
 							? [
 									{
 										value: colorValueForPicker(topIconColor, palette),
@@ -968,7 +980,7 @@ export default function TestimonialCarouselEdit({ attributes, setAttributes }: E
 									},
 								]
 							: []),
-						...(templateStyle !== 'template-1'
+						...(templateStyle === 'default'
 							? [
 									{
 										value: colorValueForPicker(labelColor, palette),
@@ -997,7 +1009,7 @@ export default function TestimonialCarouselEdit({ attributes, setAttributes }: E
 							onChange: (v) => setAttributes({ starColor: normalizeColorForStorage(v, palette) }),
 							label: __('Star rating', 'nextora'),
 						},
-						...(templateStyle !== 'template-1'
+						...(templateStyle === 'default'
 							? [
 									{
 										value: colorValueForPicker(trustColor, palette),
@@ -1039,7 +1051,7 @@ export default function TestimonialCarouselEdit({ attributes, setAttributes }: E
 									},
 								]
 							: []),
-						...(showTrustIndicator && templateStyle !== 'template-1'
+						...(showTrustIndicator && templateStyle === 'default'
 							? [
 									{
 										value: colorValueForPicker(trustAvatarBorderColor, palette),
@@ -1112,7 +1124,7 @@ export default function TestimonialCarouselEdit({ attributes, setAttributes }: E
 
 			<div {...blockProps}>
 				<div className="nextora-testimonial-carousel__inner">
-					{templateStyle !== 'template-1' && (showTopIcon || showTopLabel) && (
+					{templateStyle === 'default' && (showTopIcon || showTopLabel) && (
 						<div className="nextora-testimonial-carousel__top">
 							{showTopIcon && (
 								<div className="nextora-testimonial-carousel__icon" aria-hidden>
@@ -1142,13 +1154,17 @@ export default function TestimonialCarouselEdit({ attributes, setAttributes }: E
 					<div className={`nextora-testimonial-carousel__slides-editor${templateStyle === 'template-1' ? ' nextora-testimonial-carousel__slides-editor--template-1' : ''}`}>
 						{testimonials.map((item, index) => {
 							const authorPhotoUrl = resolveAuthorPhotoUrl(item, mediaUrlById);
+							if (isAmpato && index !== activeReviewIndex) return null;
+							const quoteProps = getTestimonialColorProps(isAmpato ? item.quoteColor || quoteColor : '');
+							const nameProps = getTestimonialColorProps(isAmpato ? authorNameColor : '');
+							const roleProps = getTestimonialColorProps(isAmpato ? item.authorColor || authorColor : '');
 
 							return (
 							<article
 								key={item.id}
-								className={`nextora-testimonial-carousel__slide nextora-testimonial-carousel__slide--editor${templateStyle === 'template-1' ? ' nextora-testimonial-carousel__slide--t1' : ''}`}
+								className={`nextora-testimonial-carousel__slide nextora-testimonial-carousel__slide--editor${templateStyle === 'template-1' ? ' nextora-testimonial-carousel__slide--t1' : ''}${isAmpato ? ' nextora-testimonial-carousel__slide--t2' : ''}`}
 							>
-								{templateStyle !== 'template-1' && (
+								{templateStyle === 'default' && (
 									<p className="nextora-testimonial-carousel__slide-badge">
 										{__('Testimonial', 'nextora')} {index + 1}
 									</p>
@@ -1160,28 +1176,31 @@ export default function TestimonialCarouselEdit({ attributes, setAttributes }: E
 								>
 									{__('Edit', 'nextora')}
 								</button>
-								<StarRating rating={item.rating} />
-								{templateStyle === 'default' && showQuoteIcon && (
+								{!isAmpato && <StarRating rating={item.rating} />}
+								{templateStyle !== 'template-1' && showQuoteIcon && (
 									<div className="nextora-testimonial-carousel__slide-quote-icon" aria-hidden="true">
 										<TopIconSvg type="quote" size={quoteIconSize} />
 									</div>
 								)}
-								<blockquote className="nextora-testimonial-carousel__slide-quote">
+								<QuoteWrapper {...(isAmpato ? { className: 'nextora-testimonial-carousel__review-body' } : {})}>
+								{isAmpato && <StarRating rating={item.rating} />}
+								<blockquote className={`nextora-testimonial-carousel__slide-quote ${quoteProps.className}`} style={quoteProps.style}>
 									{item.quoteText ||
 										__('Write testimonial quote…', 'nextora')}
 								</blockquote>
+								</QuoteWrapper>
 								<div
 									className={`nextora-testimonial-carousel__slide-author${
-										(item.showAuthorPhoto || templateStyle === 'template-1')
+										(item.showAuthorPhoto || templateStyle !== 'default')
 											? ' nextora-testimonial-carousel__slide-author--has-photo'
 											: ' nextora-testimonial-carousel__slide-author--no-photo'
 									}${templateStyle === 'template-1' ? ' nextora-testimonial-carousel__slide-author--t1' : ''}`}
 								>
-									{item.showAuthorPhoto || templateStyle === 'template-1' ? (
+									{item.showAuthorPhoto || templateStyle !== 'default' ? (
 										authorPhotoUrl ? (
 											<img
 												src={authorPhotoUrl}
-												alt=""
+												alt={item.authorPhotoAlt || item.authorName}
 												className="nextora-testimonial-carousel__slide-author-photo"
 											/>
 										) : (
@@ -1199,11 +1218,11 @@ export default function TestimonialCarouselEdit({ attributes, setAttributes }: E
 									<div className="nextora-testimonial-carousel__slide-author-text">
 										{item.authorName ? (
 											<>
-												<strong className="nextora-testimonial-carousel__slide-author-name">
+												<strong className={`nextora-testimonial-carousel__slide-author-name ${nameProps.className}`} style={nameProps.style}>
 													{item.authorName}
 												</strong>
 												{item.authorRole ? (
-													<span className="nextora-testimonial-carousel__slide-author-role">
+													<span className={`nextora-testimonial-carousel__slide-author-role ${roleProps.className}`} style={roleProps.style}>
 														{item.authorRole}
 													</span>
 												) : null}
@@ -1218,15 +1237,20 @@ export default function TestimonialCarouselEdit({ attributes, setAttributes }: E
 						})}
 					</div>
 
-					{templateStyle !== 'template-1' && trustPosition === 'below-quote' && renderTrustPreview()}
-					{templateStyle !== 'template-1' && trustPosition === 'above-dots' && renderTrustPreview()}
+					{templateStyle === 'default' && trustPosition === 'below-quote' && renderTrustPreview()}
+					{templateStyle === 'default' && trustPosition === 'above-dots' && renderTrustPreview()}
+					<div className="nextora-testimonial-carousel__controls">
 					{showPagination && (
 						<div className="nextora-testimonial-carousel__pagination nextora-testimonial-carousel__pagination--preview">
 							{testimonials.map((t, i) => (
-								<span
+								<button
+									type="button"
 									key={t.id}
+									aria-label={sprintf(__('Go to testimonial %d', 'nextora'), i + 1)}
+									aria-current={i === (isAmpato ? activeReviewIndex : 0) ? 'true' : undefined}
+									onClick={() => setActiveReview(i)}
 									className={
-										i === 0
+										i === (isAmpato ? activeReviewIndex : 0)
 											? 'nextora-testimonial-carousel__dot nextora-testimonial-carousel__dot--active'
 											: 'nextora-testimonial-carousel__dot'
 									}
@@ -1241,15 +1265,16 @@ export default function TestimonialCarouselEdit({ attributes, setAttributes }: E
 						<div
 							className={`nextora-testimonial-carousel__arrows nextora-testimonial-carousel__arrows--${arrowPosition}`}
 						>
-							<span className="nextora-testimonial-carousel__arrow">
+							<button type="button" className="nextora-testimonial-carousel__arrow nextora-testimonial-carousel__arrow--prev" aria-label={__('Previous testimonial', 'nextora')} onClick={() => moveReview(-1)}>
 								<ChevronLeftIcon />
-							</span>
-							<span className="nextora-testimonial-carousel__arrow">
+							</button>
+							<button type="button" className="nextora-testimonial-carousel__arrow nextora-testimonial-carousel__arrow--next" aria-label={__('Next testimonial', 'nextora')} onClick={() => moveReview(1)}>
 								<ChevronRightIcon />
-							</span>
+							</button>
 						</div>
 					)}
-					{templateStyle !== 'template-1' && trustPosition === 'bottom' && renderTrustPreview()}
+					</div>
+					{templateStyle === 'default' && trustPosition === 'bottom' && renderTrustPreview()}
 				</div>
 			</div>
 		</>

@@ -206,8 +206,17 @@ const layoutModeOptions = [
 ];
 
 export default function BlogListCarouselEdit({ attributes, setAttributes }: EditProps) {
+	// Preserve former schema defaults for existing templates, while allowing Ampato
+	// overrides (including false and the former defaults) to survive serialization.
+	if (attributes.cardTemplate !== 'template-11' && attributes.cardTemplate !== 'template-12') {
+		const legacyDefaults: Partial<BlogListCarouselAttributes> = {
+			postsPerPage: 6, slidesPerView: 3, slidesPerViewTablet: 2,
+			showReadMore: false, readMoreText: 'Read More →',
+		};
+		attributes = { ...legacyDefaults, ...attributes };
+	}
 	// Resolve template-dependent defaults without swallowing explicit false/zero values.
-	if (attributes.cardTemplate === 'template-8' || attributes.cardTemplate === 'template-9' || attributes.cardTemplate === 'template-10' || attributes.cardTemplate === 'template-11') {
+	if (attributes.cardTemplate === 'template-8' || attributes.cardTemplate === 'template-9' || attributes.cardTemplate === 'template-10' || attributes.cardTemplate === 'template-11' || attributes.cardTemplate === 'template-12') {
 		attributes = { ...getTemplateDefaultAttributes(attributes.cardTemplate), ...attributes };
 	}
 	const colorPalette = useThemeColorPalette();
@@ -286,7 +295,7 @@ export default function BlogListCarouselEdit({ attributes, setAttributes }: Edit
 	} = attributes;
 
 	const cardTemplate = normalizeCardTemplate(cardTemplateRaw);
-	const isGracewellGrid = cardTemplate === 'template-11' && layoutMode === 'grid';
+	const isGracewellGrid = cardTemplate === 'template-12' && layoutMode === 'grid';
 	const templateOptions = BLOG_LIST_TEMPLATE_OPTIONS.map((option) => ({
 		label: __(option.labelKey, 'nextora'),
 		value: option.value,
@@ -520,7 +529,7 @@ export default function BlogListCarouselEdit({ attributes, setAttributes }: Edit
 						value={cardPadding}
 						onChange={(v) => setAttributes({ cardPadding: v ?? 0 })}
 						min={0}
-						max={cardTemplate === 'template-1' || cardTemplate === 'template-4' || cardTemplate === 'template-6' || cardTemplate === 'template-10' ? 64 : cardTemplate === 'template-2' ? 12 : 24}
+						max={cardTemplate === 'template-1' || cardTemplate === 'template-4' || cardTemplate === 'template-6' || cardTemplate === 'template-10' || cardTemplate === 'template-11' ? 64 : cardTemplate === 'template-2' ? 12 : 24}
 					/>
 					)}
 				<ToggleControl
@@ -599,10 +608,10 @@ export default function BlogListCarouselEdit({ attributes, setAttributes }: Edit
 							/>
 							<RangeControl
 								label={__('Title line clamp', 'nextora')}
-								value={cardTemplate === 'template-11' ? Math.min(titleLineClamp, 2) : titleLineClamp}
+								value={cardTemplate === 'template-12' ? Math.min(titleLineClamp, 2) : titleLineClamp}
 								onChange={(v) => setAttributes({ titleLineClamp: v ?? 2 })}
 								min={1}
-								max={cardTemplate === 'template-11' ? 2 : 4}
+								max={cardTemplate === 'template-12' ? 2 : 4}
 							/>
 						</>
 					)}
@@ -645,7 +654,7 @@ export default function BlogListCarouselEdit({ attributes, setAttributes }: Edit
 						checked={showDate}
 						onChange={(v) => setAttributes({ showDate: v })}
 					/>
-					{showDate && cardTemplate !== 'template-11' && (
+					{showDate && cardTemplate !== 'template-12' && (
 						<TextControl
 							label={__('Date format', 'nextora')}
 							value={dateFormat}
@@ -719,6 +728,8 @@ export default function BlogListCarouselEdit({ attributes, setAttributes }: Edit
 						help={
 							layoutMode === 'grid'
 								? cardTemplate === 'template-11'
+									? __('Alternating article rows stack vertically on mobile.', 'nextora')
+									: cardTemplate === 'template-12'
 									? __('The grid adjusts its columns to the available width.', 'nextora')
 									: gridMinWidth === 0
 									? __('Desktop shows a grid; tablet and mobile show one column.', 'nextora')
@@ -736,14 +747,14 @@ export default function BlogListCarouselEdit({ attributes, setAttributes }: Edit
 					/>
 				{layoutMode === 'grid' ? (
 					<>
-						{cardTemplate !== 'template-11' && (
+						{cardTemplate !== 'template-11' && cardTemplate !== 'template-12' && (
 							<ToggleControl
 								label={__('Keep grid on tablet and mobile', 'nextora')}
 								checked={gridMinWidth === 0}
 								onChange={(enabled) => setAttributes({ gridMinWidth: enabled ? 0 : undefined })}
 							/>
 						)}
-						{cardTemplate !== 'template-2' && (
+						{cardTemplate !== 'template-2' && cardTemplate !== 'template-11' && (
 							<RangeControl
 								label={__('Grid columns', 'nextora')}
 								value={gridColumns}
@@ -752,7 +763,7 @@ export default function BlogListCarouselEdit({ attributes, setAttributes }: Edit
 								max={6}
 							/>
 						)}
-						{cardTemplate !== 'template-2' && (
+						{cardTemplate !== 'template-2' && cardTemplate !== 'template-11' && (
 							<RangeControl
 								label={__('Column gap (px)', 'nextora')}
 								value={gridColumnGap}

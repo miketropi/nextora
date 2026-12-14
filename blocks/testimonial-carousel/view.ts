@@ -263,7 +263,7 @@ function initSwiperIn(container: Element | Document): void {
 				...slidesPerViewCfg,
 				breakpointsBase: 'window',
 				loop: useLoop,
-				speed: typeof opts.speed === 'number' ? opts.speed : 600,
+				speed: reduced ? 0 : typeof opts.speed === 'number' ? opts.speed : 600,
 				watchOverflow: true,
 				observer: true,
 				observeParents: true,

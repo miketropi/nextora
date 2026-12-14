@@ -6,7 +6,7 @@ export type TestimonialArrowPosition = 'below-dots' | 'sides';
 
 export type TestimonialTrustPosition = 'below-quote' | 'above-dots' | 'bottom';
 
-export type TestimonialTemplateStyle = 'default' | 'template-1';
+export type TestimonialTemplateStyle = 'default' | 'template-1' | 'template-2';
 
 export type TestimonialAvatarFallback = 'initials' | 'icon' | 'none';
 

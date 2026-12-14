@@ -187,7 +187,7 @@ function initSequentialReveal(
 		return;
 	}
 
-	const isGracewell = section.classList.contains('nextora-blog-list-carousel--template-template-11');
+	const isGracewell = section.classList.contains('nextora-blog-list-carousel--template-template-12');
 	const distance = isGracewell ? SEQUENTIAL_REVEAL_DISTANCE : 14;
 	let played = false;
 	let readyCheck = 0;
@@ -370,6 +370,8 @@ function initScrollReveal(section: HTMLElement): void {
 function shouldUseGrid(root: HTMLElement): boolean {
 	const layoutMode = root.getAttribute('data-layout-mode') || 'carousel';
 	if (layoutMode !== 'grid') return false;
+	// Ampato's editorial list stacks on small screens instead of becoming a slider.
+	if (root.closest('.nextora-blog-list-carousel--template-template-11')) return true;
 	const gridMinWidth = parseInt(root.getAttribute('data-grid-min-width') || '981', 10);
 	return window.innerWidth >= gridMinWidth;
 }

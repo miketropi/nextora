@@ -83,6 +83,9 @@
       "type": "number",
       "default": 8
     },
+    "surfaceBorderWidth": {
+      "type": "number"
+    },
     "surfacePadding": {
       "type": "number",
       "default": 16

@@ -8,6 +8,21 @@ export type PaletteColor = {
 	color: string;
 };
 
+/** Match the server renderer's preset classes and custom hex styles. */
+export function getTestimonialColorProps(raw: string): {
+	className: string;
+	style: { color?: string };
+} {
+	const value = raw.trim();
+	if (/^[a-z0-9-]+$/.test(value) && !/^[0-9a-f]{3,8}$/i.test(value)) {
+		return { className: `has-text-color has-${value}-color`, style: {} };
+	}
+	if (/^#[0-9a-f]{3,8}$/i.test(value)) {
+		return { className: 'has-text-color', style: { color: value } };
+	}
+	return { className: '', style: {} };
+}
+
 const FALLBACK_COLORS: PaletteColor[] = [
 	{ name: __('Base', 'nextora'), slug: 'base', color: 'var(--wp--preset--color--base)' },
 	{ name: __('Contrast', 'nextora'), slug: 'contrast', color: 'var(--wp--preset--color--contrast)' },

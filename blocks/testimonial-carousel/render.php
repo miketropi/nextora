@@ -205,7 +205,8 @@ if ( ! function_exists( 'nextora_testimonial_carousel_render_slide' ) ) {
 		$role       = (string) $item['authorRole'];
 		$photo_id   = (int) $item['authorPhotoId'];
 		$photo_url  = isset( $item['authorPhotoUrl'] ) ? trim( (string) $item['authorPhotoUrl'] ) : '';
-		$show_photo = ! empty( $item['showAuthorPhoto'] ) && ( $photo_id > 0 || '' !== $photo_url );
+		$is_ampato  = ! empty( $context_props['isAmpato'] );
+		$show_photo = $is_ampato || ( ! empty( $item['showAuthorPhoto'] ) && ( $photo_id > 0 || '' !== $photo_url ) );
 		$rating     = (int) $item['rating'];
 
 		$slide_style = '';
@@ -232,12 +233,21 @@ if ( ! function_exists( 'nextora_testimonial_carousel_render_slide' ) ) {
 		$author_role_style_attr  = ! empty( $author_role_color_props['styles'] ) ? ' style="' . esc_attr( implode( ';', $author_role_color_props['styles'] ) ) . '"' : '';
 
 		$out  = '<div class="swiper-slide">';
-		$out .= '<article class="nextora-testimonial-carousel__slide"' . ( '' !== $slide_style ? ' style="' . esc_attr( $slide_style ) . '"' : '' ) . '>';
-		$out .= nextora_testimonial_carousel_render_stars( $rating );
+		$out .= '<article class="nextora-testimonial-carousel__slide' . ( $is_ampato ? ' nextora-testimonial-carousel__slide--t2' : '' ) . '"' . ( '' !== $slide_style ? ' style="' . esc_attr( $slide_style ) . '"' : '' ) . '>';
+		if ( ! $is_ampato ) {
+			$out .= nextora_testimonial_carousel_render_stars( $rating );
+		}
 		if ( ! empty( $context_props['showQuoteIcon'] ) ) {
 			$out .= '<div class="nextora-testimonial-carousel__slide-quote-icon" aria-hidden="true">' . nextora_testimonial_carousel_icon_svg( 'quote' ) . '</div>';
 		}
+		if ( $is_ampato ) {
+			$out .= '<div class="nextora-testimonial-carousel__review-body">';
+			$out .= nextora_testimonial_carousel_render_stars( $rating );
+		}
 		$out .= '<blockquote class="' . esc_attr( implode( ' ', $quote_classes ) ) . '"' . $quote_style_attr . '>' . esc_html( $quote ) . '</blockquote>';
+		if ( $is_ampato ) {
+			$out .= '</div>';
+		}
 
 		$photo_markup = '';
 		if ( $show_photo ) {
@@ -255,7 +265,7 @@ if ( ! function_exists( 'nextora_testimonial_carousel_render_slide' ) ) {
 			if ( $photo_id > 0 ) {
 				$img = wp_get_attachment_image(
 					$photo_id,
-					'thumbnail',
+					$is_ampato ? 'medium' : 'thumbnail',
 					false,
 					array(
 						'class'    => 'nextora-testimonial-carousel__slide-author-photo',
@@ -505,6 +515,25 @@ if ( ! function_exists( 'nextora_testimonial_carousel_render_trust' ) ) {
 	}
 }
 
+if ( ! function_exists( 'nextora_testimonial_carousel_get_template_defaults' ) ) {
+	/**
+	 * Defaults must stay in sync with getTemplateDefaultAttributes() in the editor.
+	 *
+	 * @return array<string, mixed>
+	 */
+	function nextora_testimonial_carousel_get_template_defaults( string $template ): array {
+		$is_ampato = 'template-2' === $template;
+		return array(
+			'showQuoteIcon'   => $is_ampato,
+			'quoteIconSize'   => $is_ampato ? 56 : 32,
+			'showArrows'      => $is_ampato,
+			'contentMaxWidth' => $is_ampato ? '1000px' : '680px',
+			'quoteFontFamily' => $is_ampato ? 'poppins' : '',
+			'authorColor'     => $is_ampato ? 'accent' : '',
+		);
+	}
+}
+
 $raw_items = isset( $attributes['testimonials'] ) && is_array( $attributes['testimonials'] ) ? $attributes['testimonials'] : array();
 $items     = array();
 
@@ -523,19 +552,25 @@ if ( array() === $items ) {
 }
 
 $template_style = isset( $attributes['templateStyle'] ) ? sanitize_key( (string) $attributes['templateStyle'] ) : 'default';
-if ( ! in_array( $template_style, array( 'default', 'template-1' ), true ) ) {
+if ( ! in_array( $template_style, array( 'default', 'template-1', 'template-2' ), true ) ) {
 	$template_style = 'default';
 }
 $is_template_1 = 'template-1' === $template_style;
+$is_template_2 = 'template-2' === $template_style;
+// These attributes have template-dependent defaults (not static schema defaults).
+$attributes = array_merge(
+	nextora_testimonial_carousel_get_template_defaults( $template_style ),
+	$attributes,
+);
 
 $items_per_view_desktop = isset( $attributes['itemsPerViewDesktop'] ) ? (float) $attributes['itemsPerViewDesktop'] : 3.0;
 $items_per_view_tablet  = isset( $attributes['itemsPerViewTablet'] ) ? (float) $attributes['itemsPerViewTablet'] : 2.0;
 $items_per_view_mobile  = isset( $attributes['itemsPerViewMobile'] ) ? (float) $attributes['itemsPerViewMobile'] : 1.0;
 $card_gap               = isset( $attributes['cardGap'] ) ? max( 0, min( 40, (int) $attributes['cardGap'] ) ) : 22;
 
-$is_desktop_fractional = ( fmod( (float) $items_per_view_desktop, 1.0 ) != 0.0 );
-$is_tablet_fractional  = ( fmod( (float) $items_per_view_tablet, 1.0 ) != 0.0 );
-$is_mobile_fractional  = ( fmod( (float) $items_per_view_mobile, 1.0 ) != 0.0 );
+$is_desktop_fractional = ! $is_template_2 && ( fmod( (float) $items_per_view_desktop, 1.0 ) != 0.0 );
+$is_tablet_fractional  = ! $is_template_2 && ( fmod( (float) $items_per_view_tablet, 1.0 ) != 0.0 );
+$is_mobile_fractional  = ! $is_template_2 && ( fmod( (float) $items_per_view_mobile, 1.0 ) != 0.0 );
 $has_any_fractional    = $is_desktop_fractional || $is_tablet_fractional || $is_mobile_fractional;
 
 $show_top_icon  = ! isset( $attributes['showTopIcon'] ) || (bool) $attributes['showTopIcon'];
@@ -554,7 +589,7 @@ $autoplay     = ! isset( $attributes['autoplay'] ) || (bool) $attributes['autopl
 $autoplay_d   = isset( $attributes['autoplayDelay'] ) ? max( 2000, min( 15000, (int) $attributes['autoplayDelay'] ) ) : 6000;
 $pause_hover  = ! isset( $attributes['pauseOnHover'] ) || (bool) $attributes['pauseOnHover'];
 $show_pag     = ! isset( $attributes['showPagination'] ) || (bool) $attributes['showPagination'];
-$show_arrows  = ! empty( $attributes['showArrows'] );
+$show_arrows  = isset( $attributes['showArrows'] ) ? (bool) $attributes['showArrows'] : $is_template_2;
 $arrow_pos    = isset( $attributes['arrowPosition'] ) ? sanitize_key( (string) $attributes['arrowPosition'] ) : 'below-dots';
 if ( ! in_array( $arrow_pos, array( 'below-dots', 'sides' ), true ) ) {
 	$arrow_pos = 'below-dots';
@@ -564,7 +599,7 @@ if ( ! in_array( $trust_pos, array( 'below-quote', 'above-dots', 'bottom' ), tru
 	$trust_pos = 'below-quote';
 }
 
-$content_max    = isset( $attributes['contentMaxWidth'] ) ? trim( (string) $attributes['contentMaxWidth'] ) : '680px';
+$content_max    = isset( $attributes['contentMaxWidth'] ) ? trim( (string) $attributes['contentMaxWidth'] ) : ( $is_template_2 ? '1000px' : '680px' );
 if ( '' === $content_max ) {
 	$content_max = '680px';
 }
@@ -635,7 +670,7 @@ $css_vars = array(
 	'--nextora-testimonial-bg'                 => '' !== $bg_color ? $bg_color : 'transparent',
 	'--nextora-testimonial-max-width'         => $content_max,
 	'--nextora-testimonial-icon-size'         => $top_icon_size . 'px',
-	'--nextora-testimonial-quote-icon-size'   => ( isset( $attributes['quoteIconSize'] ) ? max( 12, min( 120, (int) $attributes['quoteIconSize'] ) ) : 32 ) . 'px',
+	'--nextora-testimonial-quote-icon-size'   => ( isset( $attributes['quoteIconSize'] ) ? max( 12, min( 120, (int) $attributes['quoteIconSize'] ) ) : ( $is_template_2 ? 56 : 32 ) ) . 'px',
 	'--nextora-testimonial-icon-color'        => '' !== $icon_color ? $icon_color : 'currentColor',
 	'--nextora-testimonial-label-color'       => '' !== $label_color ? $label_color : 'var(--wp--preset--color--contrast, #0a0a0a)',
 	'--nextora-testimonial-quote-color'       => '' !== $quote_color ? $quote_color : 'var(--wp--preset--color--contrast, #0a0a0a)',
@@ -643,7 +678,7 @@ $css_vars = array(
 	'--nextora-testimonial-author-color'      => '' !== $author_color ? $author_color : 'var(--wp--preset--color--paragraph, #525252)',
 	'--nextora-testimonial-author-name-color' => '' !== $author_name_color ? $author_name_color : 'var(--wp--preset--color--contrast, #0a0a0a)',
 	'--nextora-testimonial-trust-color'       => '' !== $trust_color ? $trust_color : 'var(--wp--preset--color--paragraph, #525252)',
-	'--nextora-testimonial-star-color'        => '' !== $star_color ? $star_color : '#F59E0B',
+	'--nextora-testimonial-star-color'        => '' !== $star_color ? $star_color : ( $is_template_2 ? 'var(--wp--preset--color--primary)' : '#F59E0B' ),
 	'--nextora-testimonial-arrow-color'       => '' !== $arrow_color ? $arrow_color : 'var(--wp--preset--color--paragraph, #525252)',
 	'--nextora-testimonial-arrow-border'      => '' !== $arrow_border ? $arrow_border : 'color-mix(in srgb, currentColor 35%, transparent)',
 	'--nextora-testimonial-avatar-size'       => $avatar_size . 'px',
@@ -677,6 +712,9 @@ $wrapper_classes = array(
 );
 if ( $is_template_1 ) {
 	$wrapper_classes[] = 'nextora-testimonial-carousel--template-1';
+}
+if ( $is_template_2 ) {
+	$wrapper_classes[] = 'nextora-testimonial-carousel--template-2';
 }
 if ( $show_arrows && 'sides' === $arrow_pos ) {
 	$wrapper_classes[] = 'nextora-testimonial-carousel--arrows-sides';
@@ -713,7 +751,8 @@ $wrapper_attributes = (string) apply_filters(
 );
 
 $context_props = array(
-	'showQuoteIcon'      => ! $is_template_1 && ! empty( $attributes['showQuoteIcon'] ),
+	'showQuoteIcon'      => ! $is_template_1 && ( isset( $attributes['showQuoteIcon'] ) ? (bool) $attributes['showQuoteIcon'] : $is_template_2 ),
+	'isAmpato'           => $is_template_2,
 	'quoteColorRaw'      => isset( $attributes['quoteColor'] ) ? (string) $attributes['quoteColor'] : '',
 	'authorColorRaw'     => isset( $attributes['authorColor'] ) ? (string) $attributes['authorColor'] : '',
 	'authorNameColorRaw' => isset( $attributes['authorNameColor'] ) ? (string) $attributes['authorNameColor'] : '',
@@ -729,7 +768,7 @@ $top_label_style   = ! empty( $top_label_props['styles'] ) ? ' style="' . esc_at
 ?>
 <div <?php echo $wrapper_attributes; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped?>>
 	<div class="nextora-testimonial-carousel__inner">
-		<?php if ( ! $is_template_1 && ( $show_top_icon || ( $show_top_label && '' !== $top_label ) ) ) : ?>
+		<?php if ( ! $is_template_1 && ! $is_template_2 && ( $show_top_icon || ( $show_top_label && '' !== $top_label ) ) ) : ?>
 			<div class="nextora-testimonial-carousel__top">
 				<?php if ( $show_top_icon ) : ?>
 					<div class="nextora-testimonial-carousel__icon" aria-hidden="true">
@@ -819,16 +858,17 @@ $top_label_style   = ! empty( $top_label_props['styles'] ) ? ' style="' . esc_at
 			<?php endif; ?>
 		</div>
 
-		<?php if ( ! $is_template_1 && 'below-quote' === $trust_pos && '' !== $trust_html ) : ?>
+		<?php if ( ! $is_template_1 && ! $is_template_2 && 'below-quote' === $trust_pos && '' !== $trust_html ) : ?>
 			<?php echo $trust_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped?>
 		<?php endif; ?>
 
-		<?php if ( ! $is_template_1 && 'above-dots' === $trust_pos && '' !== $trust_html ) : ?>
+		<?php if ( ! $is_template_1 && ! $is_template_2 && 'above-dots' === $trust_pos && '' !== $trust_html ) : ?>
 			<?php echo $trust_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped?>
 		<?php endif; ?>
 
+		<div class="nextora-testimonial-carousel__controls">
 		<?php if ( $show_pag && $slide_count > 1 ) : ?>
-			<div class="nextora-testimonial-carousel__pagination swiper-pagination" aria-hidden="true"></div>
+			<div class="nextora-testimonial-carousel__pagination swiper-pagination"></div>
 		<?php endif; ?>
 
 		<?php if ( $show_arrows && 'below-dots' === $arrow_pos && $slide_count > 1 ) : ?>
@@ -842,7 +882,8 @@ $top_label_style   = ! empty( $top_label_props['styles'] ) ? ' style="' . esc_at
 			</div>
 		<?php endif; ?>
 
-		<?php if ( ! $is_template_1 && 'bottom' === $trust_pos && '' !== $trust_html ) : ?>
+		</div>
+		<?php if ( ! $is_template_1 && ! $is_template_2 && 'bottom' === $trust_pos && '' !== $trust_html ) : ?>
 			<?php echo $trust_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped?>
 		<?php endif; ?>
 	</div>

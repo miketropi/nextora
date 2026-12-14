@@ -47,6 +47,7 @@ export default function IconEdit( {
 		iconAlign = 'left',
 		iconStyle = 'default',
 		borderRadius = 8,
+		surfaceBorderWidth,
 		surfacePadding = 16,
 		surfaceBackgroundColor = '',
 		surfaceGradient = '',
@@ -94,6 +95,10 @@ export default function IconEdit( {
 	const resolvedSurfaceBackgroundColor =
 		surfaceBackgroundColor || legacyBackgroundColor;
 	const resolvedSurfaceBorderColor = surfaceBorderColor || legacyBorderColor;
+	const resolvedSurfaceBorderWidth = Math.max(
+		0,
+		Math.min( 20, surfaceBorderWidth ?? ( iconStyle === 'framed' ? 1.5 : 0 ) ),
+	);
 
 	const setThemeColor = (
 		key: 'iconColor' | 'surfaceBackgroundColor' | 'surfaceBorderColor',
@@ -285,6 +290,17 @@ export default function IconEdit( {
 					{ hasSurfaceStyle && (
 						<>
 							<RangeControl
+								label={ __( 'Border width (px)', 'nextora' ) }
+								value={ resolvedSurfaceBorderWidth }
+								onChange={ ( value: number | undefined ) =>
+									setAttributes( { surfaceBorderWidth: value } )
+								}
+								min={ 0 }
+								max={ 20 }
+								step={ 0.5 }
+								allowReset
+							/>
+							<RangeControl
 								label={ __( 'Border radius (px)', 'nextora' ) }
 								value={ borderRadius }
 								onChange={ ( value: number | undefined ) =>
@@ -388,7 +404,7 @@ export default function IconEdit( {
 											},
 										]
 									: [] ),
-								...( iconStyle === 'framed'
+								...( hasSurfaceStyle
 									? [
 											{
 												value: colorValueForPicker(

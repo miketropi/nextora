@@ -1,5 +1,7 @@
 import type { BlogListCardTemplate, BlogListCarouselAttributes } from './types';
 
+export type { BlogListCardTemplate } from './types';
+
 export const BLOG_LIST_TEMPLATE_OPTIONS: {
 	value: BlogListCardTemplate;
 	labelKey: string;
@@ -15,11 +17,12 @@ export const BLOG_LIST_TEMPLATE_OPTIONS: {
 	{ value: 'template-8', labelKey: 'Template 8 — Changtse' },
 	{ value: 'template-9', labelKey: 'Template 9 — Taboche News' },
 	{ value: 'template-10', labelKey: 'Template 10 — Jimara' },
-	{ value: 'template-11', labelKey: 'Template 11 - Gracewell' },
+	{ value: 'template-11', labelKey: 'Template 11 — Ampato' },
+	{ value: 'template-12', labelKey: 'Template 12 — Gracewell' },
 ];
 
 export function normalizeCardTemplate(value: string | undefined): BlogListCardTemplate {
-	if (value === 'template-10' || value === 'template-11') {
+	if (value === 'template-10' || value === 'template-11' || value === 'template-12') {
 		return value;
 	}
 	if (value === 'template-8') {
@@ -76,6 +79,21 @@ export function getTemplateDefaultAttributes(
 	template: BlogListCardTemplate,
 ): Partial<BlogListCarouselAttributes> {
 	if (template === 'template-11') {
+		return {
+			layoutMode: 'grid', postsPerPage: 2, gridColumns: 1,
+			gridColumnGap: 0, gridRowGap: 60, spaceBetween: 30,
+			slidesPerView: 1, slidesPerViewTablet: 1, slidesPerViewMobile: 1,
+			showImage: true, imageAspectRatio: '3-2', imageBorderRadius: 14,
+			cardBorderRadius: 14, cardPadding: 36, showTitle: true,
+			titleFontSize: 'medium', titleLineClamp: 2,
+			showAuthor: true, showDate: true, dateFormat: 'F j, Y',
+			showCategory: false, showComments: false, showExcerpt: true,
+			showReadMore: true, readMoreText: 'Read more', cardLinkBehavior: 'title-only',
+			showArrows: false, showPagination: false, arrowsDesktopDotsMobile: false,
+			loop: false, autoplay: false,
+		};
+	}
+	if (template === 'template-12') {
 		return {
 			layoutMode: 'grid', postsPerPage: 3, gridColumns: 3,
 			gridColumnGap: 32, gridRowGap: 32,

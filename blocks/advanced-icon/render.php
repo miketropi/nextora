@@ -119,6 +119,10 @@ $inline_styles = array(
 if ( $has_surface ) {
 	$inline_styles[] = sprintf( '--nextora-advanced-icon-radius:%dpx;', $border_radius );
 	$inline_styles[] = sprintf( '--nextora-advanced-icon-padding:%dpx;', $surface_padding );
+	$border_width    = isset( $attributes['surfaceBorderWidth'] ) && is_numeric( $attributes['surfaceBorderWidth'] )
+		? max( 0, min( 20, (float) $attributes['surfaceBorderWidth'] ) )
+		: ( 'framed' === $icon_style ? 1.5 : 0 );
+	$inline_styles[] = '--nextora-advanced-icon-border-width:' . $border_width . 'px;';
 }
 
 if ( 'stacked' === $icon_style ) {
@@ -146,7 +150,7 @@ if ( 'stacked' === $icon_style ) {
 	}
 }
 
-if ( 'framed' === $icon_style && '' !== $border_color ) {
+if ( $has_surface && '' !== $border_color ) {
 	$inline_styles[] = sprintf(
 		'--nextora-advanced-icon-border-color:%s;',
 		esc_attr( nextora_icon_resolve_color( $border_color ) ),
@@ -177,5 +181,4 @@ $wrapper = get_block_wrapper_attributes( $wrapper_args );
 <div <?php echo $wrapper; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped?>>
 	<?php echo $icon_markup; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped?>
 </div>
-
 

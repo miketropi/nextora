@@ -1,4 +1,19 @@
-import type { TestimonialItem, TrustAvatar } from './types';
+import type { TestimonialCarouselAttributes, TestimonialItem, TestimonialTemplateStyle, TrustAvatar } from './types';
+
+export function getTemplateDefaultAttributes(template: TestimonialTemplateStyle): Pick<
+	TestimonialCarouselAttributes,
+	'showQuoteIcon' | 'quoteIconSize' | 'showArrows' | 'contentMaxWidth' | 'quoteFontFamily' | 'authorColor'
+> {
+	const isAmpato = template === 'template-2';
+	return {
+		showQuoteIcon: isAmpato,
+		quoteIconSize: isAmpato ? 56 : 32,
+		showArrows: isAmpato,
+		contentMaxWidth: isAmpato ? '1000px' : '680px',
+		quoteFontFamily: isAmpato ? 'poppins' : '',
+		authorColor: isAmpato ? 'accent' : '',
+	};
+}
 
 function resolveColorValue(raw: string): string {
 	const trimmed = raw.trim();
