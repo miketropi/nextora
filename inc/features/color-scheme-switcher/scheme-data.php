@@ -451,10 +451,22 @@ function nextora_parse_theme_preset( string $file, array $font_map ): ?array {
 		? $data['title']
 		: basename( $file, '.json' );
 
+	$layout_pattern = '/^[0-9]+(?:\.[0-9]+)?(?:px|rem|em|vw|%)$/';
+	$raw_wide_size  = $data['settings']['layout']['wideSize'] ?? null;
+	$wide_size      = is_string( $raw_wide_size ) && 1 === preg_match( $layout_pattern, trim( $raw_wide_size ) )
+		? trim( $raw_wide_size )
+		: null;
+	$raw_content_size = $data['settings']['layout']['contentSize'] ?? null;
+	$content_size     = is_string( $raw_content_size ) && 1 === preg_match( $layout_pattern, trim( $raw_content_size ) )
+		? trim( $raw_content_size )
+		: null;
+
 	return array(
 		'title'                  => $title,
 		'colors'                 => $colors,
 		'gradients'              => $gradients,
+		'wideSize'               => $wide_size,
+		'contentSize'            => $content_size,
 		'body'                   => $body,
 		'heading'                => $heading,
 		'button'                 => $button,
@@ -621,6 +633,9 @@ function nextora_get_switcher_config(): array {
  *   fontPresets: array<string, array{ title: string, body: string, heading: string }>,
  *   themes: array<string, array{ title: string, colors: array<string, string>, gradients: array<string, string>, body: string, heading: string, button: string, buttonTextTransform: ?string, buttonFontWeight: ?string, buttonBg: string, buttonColor: string, buttonHoverBg: string, buttonHoverColor: string, headerButtonBg: string, headerButtonColor: string, headerButtonHoverBg: string, headerButtonHoverColor: string, fontSlugs: list<string> }>,
  *   fonts: array<string, array{ name: string, family: string }>,
+ *   currentPageTheme: ?string,
+ *   isDirectPageTheme: bool,
+ *   resetPageTheme: ?string,
  *   config: array{
  *     initial: array{ theme: string, color: string, font: string },
  *     sections: array{
@@ -632,6 +647,13 @@ function nextora_get_switcher_config(): array {
  * }
  */
 function nextora_get_switcher_payload(): array {
+	// Head, footer and dynamic blocks share the same preset data for this request.
+	static $request_payload = null;
+
+	if ( null !== $request_payload ) {
+		return $request_payload;
+	}
+
 	$fonts  = nextora_get_font_registry();
 	$config = nextora_get_switcher_config();
 
@@ -749,7 +771,7 @@ function nextora_get_switcher_payload(): array {
 	$resolved = nextora_resolve_current_request_theme( $themes, $initial_theme );
 	$page_defaults = nextora_resolve_current_request_theme( $themes, '', true );
 
-	return array(
+	$payload = array(
 		'colorPresets'      => $color_presets,
 		'fontPresets'       => $font_presets,
 		'themes'            => $themes,
@@ -766,6 +788,11 @@ function nextora_get_switcher_payload(): array {
 			'sections' => $config['sections'],
 		),
 	);
+	if ( did_action( 'wp' ) ) {
+		$request_payload = $payload;
+	}
+
+	return $payload;
 }
 
 /**
@@ -1050,6 +1077,12 @@ function nextora_get_theme_inline_css( array $theme ): string {
 	}
 	if ( ! empty( $theme['buttonFontWeight'] ) ) {
 		$root_rules[] = '--nextora-button-font-weight: ' . $theme['buttonFontWeight'] . ';';
+	}
+	if ( ! empty( $theme['wideSize'] ) ) {
+		$root_rules[] = '--wp--style--global--wide-size: ' . $theme['wideSize'] . ';';
+	}
+	if ( ! empty( $theme['contentSize'] ) ) {
+		$root_rules[] = '--wp--style--global--content-size: ' . $theme['contentSize'] . ';';
 	}
 
 	$css = ':root:root { ' . implode( ' ', $root_rules ) . ' }';

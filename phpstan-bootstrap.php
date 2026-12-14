@@ -89,6 +89,13 @@ if ( ! function_exists( 'tribe_get_start_date' ) ) {
 	}
 }
 
+if ( ! function_exists( 'tribe_get_end_date' ) ) {
+	/** @param int|WP_Post|null $event */
+	function tribe_get_end_date( $event = null, bool $display_time = true, string $date_format = 'Y-m-d' ): string {
+		return '';
+	}
+}
+
 if ( ! function_exists( 'tribe_get_venue' ) ) {
 	/**
 	 * @param int|WP_Post|null $event

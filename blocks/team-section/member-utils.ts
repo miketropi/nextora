@@ -91,6 +91,12 @@ export function normalizeMembers(members: TeamMember[] | undefined): TeamMember[
 export function getTemplateDefaultAttributes(
 	template: string,
 ): Partial<TeamSectionAttributes> {
+	if (template === 'template-havsula') {
+		return {
+			photoAspectRatio: '4/5',
+			cardBorderRadius: 0,
+		};
+	}
 	if (template === 'template-04') {
 		return {
 			photoAspectRatio: '20/21',

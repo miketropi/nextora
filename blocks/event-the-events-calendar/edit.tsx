@@ -1,4 +1,7 @@
+import { CedarbrookSettings } from '../event/cedarbrook-settings';
 import type { CSSProperties } from 'react';
+import { CardAnimationSettings } from '../event/card-animation-settings';
+import { AwakenurSettings } from '../event/awakenur-settings';
 import { SomoniSettings } from '../event/somoni-settings';
 import ChangtseSettings from '../event/changtse-settings';
 import { TabocheSettings } from '../event/taboche-settings';
@@ -162,14 +165,24 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 	} = attributes;
 
 	const containerRef = useRef<HTMLDivElement>(null);
-	const isSliderTemplate = template === 'template1' || template === 'template2' || template === 'template5';
+	const previewDevice = useSelect((select) => {
+		const editor = select('core/editor' as never) as unknown as { getDeviceType?: () => string };
+		return editor?.getDeviceType?.()?.toLowerCase() || 'desktop';
+	}, []);
+	const previewSlides = previewDevice === 'mobile' ? mobileSlides : previewDevice === 'tablet' ? tabletSlides : slidesPerView;
+	const isHavsula = template === 'template-havsula';
+	const isAwakenur = template === 'template8';
+	const isCedarbrook = template === 'cedarbrook';
+	const isStillwater = template === 'stillwater';
+	const isCompactPresetTemplate = isCedarbrook || isStillwater;
+	const isSliderTemplate = template === 'template1' || template === 'template2' || template === 'template5' || isHavsula;
 	const blockProps = useBlockProps({
 		ref: containerRef,
 		className: [
 			'nextora-event-tec-editor-wrapper',
 			template === 'template4' ? ['nextora-event--template4', enableAnimation ? `nextora-event--animation-${animationStyle || 'sequential'}` : ''].filter(Boolean).join(' ') : '',
 			template === 'template1' ? 'nextora-event--template1-editor' : '',
-			template === 'template2' ? 'nextora-event--template2-editor' : '',
+			template === 'template2' || isHavsula ? 'nextora-event--template2-editor' : '',
 			template === 'template3' ? 'nextora-event--template3-editor' : '',
 			(slidesPerView % 1) !== 0 ? 'has-edge-fade-desktop' : '',
 			(tabletSlides % 1) !== 0 ? 'has-edge-fade-tablet' : '',
@@ -198,7 +211,7 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 			...(edgeFadeColor ? { '--nextora-event-edge-fade-color': edgeFadeColor } as CSSProperties : {}),
 			...(isSliderTemplate
 				? ({
-						'--nextora-event-editor-slides': String(slidesPerView),
+						'--nextora-event-editor-slides': String(previewSlides),
 						'--nextora-event-editor-gap': `${spaceBetween}px`,
 				  } as CSSProperties)
 				: {}),
@@ -290,7 +303,7 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 			win.removeEventListener('mousemove', onMouseMove);
 			win.removeEventListener('mouseup', onMouseUp);
 		};
-	}, [template, slidesPerView, spaceBetween, isSliderTemplate]);
+	}, [template, previewSlides, spaceBetween, isSliderTemplate]);
 
 	const themePalette = useThemeColorPalette();
 	const lookupPalette = useMemo(
@@ -396,7 +409,7 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 				<PanelBody title={__('Layout & Template', 'nextora')} initialOpen={true}>
 					<SelectControl
 						label={__('Template', 'nextora')}
-						value={template as 'default' | 'template1' | 'template2' | 'template3' | 'template4' | 'template5' | 'template6' | 'template7'}
+						value={template as 'default' | 'template1' | 'template2' | 'template3' | 'template4' | 'template5' | 'template6' | 'template7' | 'cedarbrook' | 'stillwater' | 'template8' | 'template-havsula'}
 						options={[
 							{ label: __('Default (List)', 'nextora'), value: 'default' },
 							{ label: __('Template 1 (Card Slider)', 'nextora'), value: 'template1' },
@@ -406,8 +419,12 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 							{ label: __('Template 5 — Somoni Card Slider', 'nextora'), value: 'template5' },
 							{ label: __('Template 6 — Changtse List', 'nextora'), value: 'template6' },
 							{ label: __('Template 7 — Taboche Editorial Row', 'nextora'), value: 'template7' },
+							{ label: __('Template 9 - Havsula', 'nextora'), value: 'template-havsula' },
+							{ label: __('Template 8 - Gracewell', 'nextora'), value: 'template8' },
+							{ label: __('Cedarbrook', 'nextora'), value: 'cedarbrook' },
+							{ label: __('Stillwater', 'nextora'), value: 'stillwater' },
 						]}
-						onChange={(val) => setAttributes({ template: val })}
+						onChange={(val) => setAttributes({ template: val, ...(val === 'template-havsula' ? { showDescription: false, showTime: false, showOrganizer: false, showRegisterButton: false, autoplay: false, loop: false, titleFontSize: 'medium', metaFontSize: 'small' } : {}) })}
 					/>
 					{template === 'template3' && (
 						<ToggleControl
@@ -419,8 +436,25 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 					)}
 				</PanelBody>
 
+				{isHavsula && <PanelBody title={__('Havsula Card Content', 'nextora')} initialOpen>
+					<ToggleControl label={__('Show categories', 'nextora')} checked={attributes.havsulaShowCategories !== false} onChange={(value) => setAttributes({ havsulaShowCategories: value })} />
+					<ToggleControl label={__('Show image', 'nextora')} checked={showImage} onChange={(value) => setAttributes({ showImage: value })} />
+					<ToggleControl label={__('Show location', 'nextora')} checked={showLocation} onChange={(value) => setAttributes({ showLocation: value })} />
+					<ToggleControl label={__('Show date range', 'nextora')} checked={showDate} onChange={(value) => setAttributes({ showDate: value })} />
+					<ToggleControl label={__('Show time', 'nextora')} checked={showTime} onChange={(value) => setAttributes({ showTime: value })} />
+					<ToggleControl label={__('Show organizer', 'nextora')} checked={attributes.showOrganizer !== false} onChange={(value) => setAttributes({ showOrganizer: value })} />
+					<ToggleControl label={__('Show description', 'nextora')} checked={showDescription} onChange={(value) => setAttributes({ showDescription: value })} />
+				</PanelBody>}
+				{isHavsula && <PanelColorSettings title={__('Havsula Category Colors', 'nextora')} colorSettings={[
+					{ label: __('Category text', 'nextora'), value: colorValueForPicker(attributes.havsulaCategoryColor || '', themePalette, lookupPalette), onChange: (value?: string) => setAttributes({ havsulaCategoryColor: normalizeColorForStorage(value || '', lookupPalette) }) },
+					{ label: __('Category background', 'nextora'), value: colorValueForPicker(attributes.havsulaCategoryBackgroundColor || '', themePalette, lookupPalette), onChange: (value?: string) => setAttributes({ havsulaCategoryBackgroundColor: normalizeColorForStorage(value || '', lookupPalette) }) },
+				]} />}
+
 				{/* ── Settings / Button Settings ── */}
-				{template !== 'template5' && template !== 'template6' && template !== 'template7' && <PanelBody title={template === 'template4' ? __('Settings', 'nextora') : __('Register Button', 'nextora')} initialOpen={template === 'template4'}>
+				{isCompactPresetTemplate && <CedarbrookSettings attributes={attributes} setAttributes={setAttributes} />}
+				{isAwakenur && <AwakenurSettings attributes={attributes} setAttributes={setAttributes} />}
+				{isAwakenur && <CardAnimationSettings attributes={attributes} setAttributes={setAttributes} />}
+				{!isCompactPresetTemplate && !isAwakenur && template !== 'template5' && template !== 'template6' && template !== 'template7' && <PanelBody title={template === 'template4' ? __('Settings', 'nextora') : __('Register Button', 'nextora')} initialOpen={template === 'template4'}>
 					{template === 'template4' ? (
 						<>
 							<RangeControl
@@ -620,7 +654,7 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 				)}
 
 				{/* ── Color Settings ── */}
-				{template === 'template6' ? (
+				{isCompactPresetTemplate || isAwakenur ? null : template === 'template6' ? (
 					<ChangtseSettings attributes={attributes} setAttributes={setAttributes} />
 				) : template === 'template7' ? (
 					<TabocheSettings attributes={attributes} setAttributes={setAttributes} />
@@ -634,9 +668,11 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 						colorSettings={[
 							colorProps('cardBackgroundColor', __('Card background', 'nextora')),
 							colorProps('cardBorderColor', __('Card border', 'nextora')),
-							colorProps('dateBackgroundColor', __('Date badge background', 'nextora')),
-							colorProps('dateDayColor', __('Date day text', 'nextora')),
-							colorProps('dateAccentColor', __('Date label', 'nextora')),
+							...(!isHavsula ? [
+								colorProps('dateBackgroundColor', __('Date badge background', 'nextora')),
+								colorProps('dateDayColor', __('Date day text', 'nextora')),
+								colorProps('dateAccentColor', __('Date label', 'nextora')),
+							] : []),
 							colorProps('titleColor', __('Event title', 'nextora')),
 							colorProps('metaColor', __('Details meta text', 'nextora')),
 							colorProps('metaIconColor', __('Details icon color', 'nextora')),
@@ -707,7 +743,7 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 				)}
 
 				{/* ── Typography Settings ── */}
-				{template !== 'template6' && template !== 'template5' && <PanelBody title={__('Typography', 'nextora')} initialOpen={template === 'template3' || template === 'template4'}>
+				{!isCompactPresetTemplate && !isAwakenur && template !== 'template6' && template !== 'template5' && <PanelBody title={__('Typography', 'nextora')} initialOpen={template === 'template3' || template === 'template4'}>
 					<BaseControl
 						label={__('Card title font size', 'nextora')}
 						id="nextora-event-tec-title-font-size"
@@ -724,7 +760,7 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 							}
 						/>
 					</BaseControl>
-					{template === 'template4' && (
+					{(template === 'template4' || isHavsula) && (
 						<BaseControl
 							label={__('Meta font size (Location & Time)', 'nextora')}
 							id="nextora-event-tec-meta-font-size"
@@ -762,7 +798,7 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 
 				}
 				{/* ── Animation Settings ── */}
-				{template !== 'template4' && (
+				{!isCompactPresetTemplate && !isAwakenur && template !== 'template4' && (
 					<PanelBody title={__('Animation', 'nextora')} initialOpen={false}>
 						<ToggleControl
 							label={__('Enable scroll reveal animation', 'nextora')}
@@ -776,7 +812,7 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 			<div {...blockProps}>
 				<ServerSideRender
 					block="nextora/event-the-events-calendar"
-					attributes={attributes as unknown as Record<string, unknown>}
+					attributes={(isSliderTemplate ? { ...attributes, slidesPerView: previewSlides } : attributes) as unknown as Record<string, unknown>}
 				/>
 			</div>
 		</>

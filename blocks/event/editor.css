@@ -23,6 +23,11 @@
 	margin: 0;
 }
 
+.nextora-event--editor:has(.nextora-event--cedarbrook),
+.nextora-event--editor:has(.nextora-event--stillwater) {
+	width: 100%;
+}
+
 .nextora-event--editor .nextora-event__inner {
 	padding: 0;
 }

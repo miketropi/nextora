@@ -533,3 +533,7 @@
 .nextora-team-section--editor.nextora-team-section--template-template-nuptse.nextora-team-section--layout-carousel .nextora-team-section__card {
 	min-width: 0;
 }
+/* Device preview for Havsula uses the same chosen columns as the front end. */
+.nextora-team-section--editor.nextora-team-section--template-template-havsula.nextora-team-section--layout-grid .nextora-team-section__members-row {
+	grid-template-columns: repeat(var(--nextora-team-preview-grid-columns, 3), minmax(0, 1fr));
+}

@@ -8,14 +8,7 @@
 
 declare( strict_types=1 );
 
-/**
- * Webfonts hook: Arial / system stack comes from theme.json — no remote font stylesheet.
- */
-function nextora_enqueue_fonts(): void {
-	// Intentionally empty (keeps action name stable for child themes / plugins).
-}
-add_action( 'wp_enqueue_scripts', 'nextora_enqueue_fonts', 5 );
-add_action( 'enqueue_block_assets', 'nextora_enqueue_fonts', 5 );
+require_once __DIR__ . '/google-fonts.php';
 
 /**
  * Invoke a {@see WP_Script_Modules} print method when present (Woo/plugin templates, older stubs).
@@ -187,6 +180,33 @@ function nextora_enqueue_scripts(): void {
 	);
 }
 add_action( 'wp_enqueue_scripts', 'nextora_enqueue_scripts', 20 );
+
+/**
+ * Hide scroll-reveal cards before the footer bundle can initialize them.
+ */
+function nextora_print_card_scroll_bootstrap(): void {
+	if ( ! wp_script_is( 'nextora-main', 'enqueued' ) ) {
+		return;
+	}
+
+	wp_print_inline_script_tag(
+		<<<'JS'
+(() => {
+	if (!('IntersectionObserver' in window) || !Element.prototype.animate ||
+		!matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+
+	const classes = document.documentElement.classList;
+	const pending = 'nextora-card-scroll-booting';
+	const showCards = () => classes.remove(pending);
+	classes.add(pending);
+	// Leave cards readable if the main bundle fails or takes too long to load.
+	window.addEventListener('load', showCards, { once: true });
+	window.setTimeout(showCards, 3000);
+})();
+JS
+	);
+}
+add_action( 'wp_head', 'nextora_print_card_scroll_bootstrap', 2 );
 
 /**
  * Script modules + import map: some plugin templates call `get_header()` / `get_footer()` so interactive

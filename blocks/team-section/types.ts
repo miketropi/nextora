@@ -1,8 +1,8 @@
 export type TeamLayoutMode = 'carousel' | 'grid';
 
-export type TeamCardTemplate = 'default' | 'overlay-social' | 'template-02' | 'template-03' | 'template-04' | 'template-nuptse' | 'platons';
+export type TeamCardTemplate = 'default' | 'overlay-social' | 'template-02' | 'template-03' | 'template-04' | 'template-nuptse' | 'template-havsula' | 'platons';
 
-export type TeamPhotoAspectRatio = '3/4' | '4/3' | '1/1' | '16/9' | '20/21';
+export type TeamPhotoAspectRatio = '3/4' | '4/5' | '4/3' | '1/1' | '16/9' | '20/21';
 
 export type TeamPaginationType = 'bullets' | 'fraction' | 'progressbar';
 

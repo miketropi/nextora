@@ -23,6 +23,7 @@ import {
   ColorPalette,
   BaseControl,
   FontSizePicker,
+  CheckboxControl,
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
@@ -98,6 +99,7 @@ export default function HeaderEdit({ attributes, setAttributes }) {
     logoType,
     logoImageUrl,
     logoImageUrlMobile,
+    useHomepageLogo,
     logoText,
     logoWidth,
     logoWidthMobile,
@@ -153,6 +155,9 @@ export default function HeaderEdit({ attributes, setAttributes }) {
     innerMaxWidth,
     mobileBreakpoint,
   } = attributes;
+
+  const supportsHomeLogos = window.nextoraHeaderEditor?.supportsHomeLogos === true;
+  const homepageLogoActive = supportsHomeLogos && useHomepageLogo === true;
 
   const menus = useSelect(
     (select) => select(coreStore).getEntityRecords('root', 'menu', { per_page: -1, context: 'view' }) ?? [],
@@ -347,46 +352,64 @@ export default function HeaderEdit({ attributes, setAttributes }) {
     <>
       <InspectorControls>
         <PanelBody title={__('Logo', 'nextora')} initialOpen>
-          <p className="components-help-text" style={{ marginTop: 0 }}>
-            {__(
-              'Image: uses the logo uploaded below (saved on this block), or the site title when none is set. Text: uses the text below (defaults to the site title when empty). Optional mobile logo and max width apply on mobile screens.',
-              'nextora'
-            )}
-          </p>
+          {!homepageLogoActive && (
+            <p className="components-help-text" style={{ marginTop: 0 }}>
+              {__(
+                'Image: uses the logo uploaded below (saved on this block), or the site title when none is set. Text: uses the text below (defaults to the site title when empty). Optional mobile logo and max width apply on mobile screens.',
+                'nextora'
+              )}
+            </p>
+          )}
           <SelectControl
             label={__('Logo type', 'nextora')}
-            value={logoType}
+            value={homepageLogoActive ? 'image' : logoType}
+            disabled={homepageLogoActive}
             options={[
               { label: __('Image', 'nextora'), value: 'image' },
               { label: __('Text', 'nextora'), value: 'text' },
             ]}
             onChange={(v) => setAttributes({ logoType: v })}
           />
-          {logoType === 'image' ? (
+          {homepageLogoActive || logoType === 'image' ? (
             <>
               <MediaUploadCheck>
                 <MediaUpload
                   onSelect={(media) =>
-                    setAttributes({ logoImageId: media.id, logoImageUrl: media.url || '' })
+                    setAttributes({
+                      logoImageId: media.id,
+                      logoImageUrl: media.url || '',
+                      ...(supportsHomeLogos ? { useHomepageLogo: false } : {}),
+                    })
                   }
                   allowedTypes={['image']}
                   value={attributes.logoImageId || 0}
                   render={({ open }) => (
                     <div className="nextora-header-block__editor-media">
-                      {logoImageUrl ? (
+                      {!homepageLogoActive && logoImageUrl ? (
                         <img
                           src={logoImageUrl}
                           alt=""
                           style={{ maxWidth: desktopLogoWidth, height: 'auto' }}
                         />
                       ) : null}
-                      <Button variant="secondary" onClick={open}>
+                      <Button variant="secondary" onClick={open} disabled={homepageLogoActive}>
                         {logoImageUrl ? __('Replace logo image', 'nextora') : __('Upload logo image', 'nextora')}
                       </Button>
                     </div>
                   )}
                 />
               </MediaUploadCheck>
+              {supportsHomeLogos && (
+                <CheckboxControl
+                  label={__('Use homepage logo', 'nextora')}
+                  help={__(
+                    'When enabled, the homepage logo replaces your custom desktop and mobile logos. Turn it off to use your custom logos again.',
+                    'nextora'
+                  )}
+                  checked={homepageLogoActive}
+                  onChange={(checked) => setAttributes({ useHomepageLogo: checked })}
+                />
+              )}
               <RangeControl
                 label={__('Logo max width (px)', 'nextora')}
                 value={desktopLogoWidth}
@@ -398,25 +421,28 @@ export default function HeaderEdit({ attributes, setAttributes }) {
               <p className="components-base-control__label" style={{ marginTop: '1rem' }}>
                 {__('Mobile logo (optional)', 'nextora')}
               </p>
-              <p className="components-help-text" style={{ marginTop: 0 }}>
-                {__(
-                  'Shown on mobile screens. When empty, the main logo is used instead.',
-                  'nextora'
-                )}
-              </p>
+              {!homepageLogoActive && (
+                <p className="components-help-text" style={{ marginTop: 0 }}>
+                  {__(
+                    'Shown on mobile screens. When empty, the main logo is used instead.',
+                    'nextora'
+                  )}
+                </p>
+              )}
               <MediaUploadCheck>
                 <MediaUpload
                   onSelect={(media) =>
                     setAttributes({
                       logoImageIdMobile: media.id,
                       logoImageUrlMobile: media.url || '',
+                      ...(supportsHomeLogos ? { useHomepageLogo: false } : {}),
                     })
                   }
                   allowedTypes={['image']}
                   value={attributes.logoImageIdMobile || 0}
                   render={({ open }) => (
                     <div className="nextora-header-block__editor-media">
-                      {logoImageUrlMobile ? (
+                      {!homepageLogoActive && logoImageUrlMobile ? (
                         <img
                           src={logoImageUrlMobile}
                           alt=""
@@ -424,7 +450,7 @@ export default function HeaderEdit({ attributes, setAttributes }) {
                         />
                       ) : null}
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                        <Button variant="secondary" onClick={open}>
+                        <Button variant="secondary" onClick={open} disabled={homepageLogoActive}>
                           {logoImageUrlMobile
                             ? __('Replace mobile logo', 'nextora')
                             : __('Upload mobile logo', 'nextora')}
@@ -433,6 +459,7 @@ export default function HeaderEdit({ attributes, setAttributes }) {
                           <Button
                             variant="tertiary"
                             isDestructive
+                            disabled={homepageLogoActive}
                             onClick={() =>
                               setAttributes({
                                 logoImageIdMobile: 0,
@@ -1009,6 +1036,7 @@ export default function HeaderEdit({ attributes, setAttributes }) {
               logoType,
               logoImageUrl,
               logoImageUrlMobile,
+              useHomepageLogo,
               desktopLogoWidth,
               mobileLogoWidth,
               showFollowUs,

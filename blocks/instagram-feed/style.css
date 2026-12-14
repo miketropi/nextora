@@ -347,7 +347,7 @@
 
 .nextora-instagram-feed__lightbox-header {
 	display: flex;
-	align-items: flex-start;
+	align-items: center;
 	justify-content: space-between;
 	gap: 1rem;
 	margin-bottom: 1rem;
@@ -361,37 +361,32 @@
 }
 
 .nextora-instagram-feed__lightbox-header .nextora-modal__close {
-	width: 1.5rem;
-	height: 1.5rem;
+	position: relative;
+	inset: auto;
+	flex: 0 0 auto;
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
 	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
 	opacity: 1;
 	background: transparent;
-	transition: none;
+	color: inherit;
+	cursor: pointer;
 }
 
 .nextora-instagram-feed__lightbox-header .nextora-modal__close:hover,
 .nextora-instagram-feed__lightbox-header .nextora-modal__close:focus-visible {
-	opacity: 1;
-	background: transparent;
-}
-
-.nextora-instagram-feed__lightbox-header .nextora-modal__close-icon {
-	display: flex;
-	line-height: 0;
-	transition:
-		transform 0.25s ease,
-		opacity 0.2s ease;
+	background: color-mix(in srgb, currentColor 8%, transparent);
 }
 
 .nextora-instagram-feed__lightbox-header .nextora-modal__close-icon svg {
-	width: 1.5rem;
-	height: 1.5rem
-}
-
-.nextora-instagram-feed__lightbox-header .nextora-modal__close:hover .nextora-modal__close-icon,
-.nextora-instagram-feed__lightbox-header .nextora-modal__close:focus-visible .nextora-modal__close-icon {
-	opacity: 1;
-	transform: rotate(90deg);
+	display: block;
+	width: 20px;
+	height: 20px;
 }
 
 .nextora-instagram-feed__lightbox-caption {
@@ -459,7 +454,6 @@
 	.nextora-instagram-feed__tile-img,
 	.nextora-instagram-feed__tile-media img,
 	.nextora-instagram-feed__tile-icon,
-	.nextora-instagram-feed__lightbox-header .nextora-modal__close-icon,
 	.nextora-instagram-feed__lightbox-media-inner,
 	.nextora-instagram-feed__lightbox-caption {
 		transition: none;
@@ -468,9 +462,7 @@
 	.nextora-instagram-feed__tile:hover .nextora-instagram-feed__tile-img,
 	.nextora-instagram-feed__tile:hover .nextora-instagram-feed__tile-media img,
 	.nextora-instagram-feed__tile:focus-visible .nextora-instagram-feed__tile-img,
-	.nextora-instagram-feed__tile:focus-visible .nextora-instagram-feed__tile-media img,
-	.nextora-instagram-feed__lightbox-header .nextora-modal__close:hover .nextora-modal__close-icon,
-	.nextora-instagram-feed__lightbox-header .nextora-modal__close:focus-visible .nextora-modal__close-icon {
+	.nextora-instagram-feed__tile:focus-visible .nextora-instagram-feed__tile-media img {
 		transform: none;
 	}
 }

@@ -235,6 +235,15 @@
       "type": "boolean",
       "default": true
     },
+    "enableCardScrollAnimation": {
+      "type": "boolean",
+      "default": false
+    },
+    "cardScrollAnimationStyle": {
+      "type": "string",
+      "enum": ["default", "sequential"],
+      "default": "sequential"
+    },
     "enableAnimation": {
       "type": "boolean",
       "default": false

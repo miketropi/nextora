@@ -529,7 +529,7 @@ foreach ( $raw_events as $index => $item ) {
 	);
 }
 
-if ( array() === $events ) {
+if ( array() === $events && ! in_array( $template, array( 'template8', 'cedarbrook', 'stillwater' ), true ) ) {
 	$events = array(
 		array(
 			'id'                 => '1',
@@ -553,6 +553,18 @@ if ( array() === $events ) {
 	);
 }
 
+if ( 'cedarbrook' === $template ) {
+	require_once __DIR__ . '/cedarbrook.php';
+	echo nextora_event_render_cedarbrook( $events, $attributes );
+	return;
+}
+
+if ( 'stillwater' === $template ) {
+	require_once __DIR__ . '/stillwater.php';
+	echo nextora_event_render_stillwater( $events, $attributes );
+	return;
+}
+
 if ( 'template6' === $template ) {
 	require_once __DIR__ . '/changtse-list.php';
 	echo nextora_event_render_changtse_list( $events, $attributes, 'nextora_event_get_color_props' );
@@ -561,6 +573,20 @@ if ( 'template6' === $template ) {
 
 if ( 'template4' === $template ) {
 	echo nextora_event_render_compact_list( $events, $attributes, 'nextora_event_get_color_props', 'nextora_event_resolve_color' );
+	return;
+}
+
+if ( 'template8' === $template ) {
+	require_once __DIR__ . '/awakenur-grid.php';
+	nextora_event_render_awakenur_grid(
+		$events,
+		$attributes,
+		'nextora_event_get_color_props',
+		'nextora_event_render_image_html',
+		'nextora_event_detail_icon',
+		'nextora_event_register_arrow_icon',
+		nextora_event_placeholder_image_url(),
+	);
 	return;
 }
 

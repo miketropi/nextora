@@ -1,6 +1,9 @@
 import type { ChangtseOptions } from '../event/changtse-list';
 
 export interface EventTecAttributes extends ChangtseOptions {
+	havsulaShowCategories?: boolean;
+	havsulaCategoryColor?: string;
+	havsulaCategoryBackgroundColor?: string;
 	template: string;
 	template3Alternating: boolean;
 	postsPerPage: number;
@@ -40,6 +43,8 @@ export interface EventTecAttributes extends ChangtseOptions {
 	paginationColor: string;
 	paginationActiveColor: string;
 	enableScrollAnimation: boolean;
+	enableCardScrollAnimation?: boolean;
+	cardScrollAnimationStyle?: 'default' | 'sequential';
 	enableAnimation?: boolean;
 	animationStyle?: 'sequential' | 'default';
 	autoplay: boolean;

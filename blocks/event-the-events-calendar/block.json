@@ -38,6 +38,9 @@
     }
   },
   "attributes": {
+    "havsulaShowCategories": { "type": "boolean", "default": true },
+    "havsulaCategoryColor": { "type": "string", "default": "" },
+    "havsulaCategoryBackgroundColor": { "type": "string", "default": "" },
     "changtseItemGap": { "type": "number" },
     "changtseShowCategory": { "type": "boolean" },
     "changtseCategoryColor": { "type": "string" },
@@ -199,6 +202,15 @@
     "enableScrollAnimation": {
       "type": "boolean",
       "default": true
+    },
+    "enableCardScrollAnimation": {
+      "type": "boolean",
+      "default": false
+    },
+    "cardScrollAnimationStyle": {
+      "type": "string",
+      "enum": ["default", "sequential"],
+      "default": "sequential"
     },
     "enableAnimation": {
       "type": "boolean",
