@@ -728,6 +728,7 @@ nextora_instagram_feed_enqueue_view_script();
 			class="nextora-modal nextora-instagram-feed__lightbox"
 			hidden
 			data-nextora-modal
+			data-nextora-modal-preserve-scroll
 			aria-hidden="true"
 		>
 			<div class="nextora-modal__scrim" data-nextora-modal-dismiss tabindex="-1"></div>
