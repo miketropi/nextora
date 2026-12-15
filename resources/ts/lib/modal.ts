@@ -25,6 +25,7 @@ const FOCUSABLE_SELECTOR =
 const OPEN_CLASS = "nextora-modal--open";
 const OPEN_ATTR = "data-nextora-modal-open";
 const ROOT_ATTR = "data-nextora-modal";
+const PRESERVE_SCROLL_ATTR = "data-nextora-modal-preserve-scroll";
 const SURFACE_ATTR = "data-nextora-modal-surface";
 const DISMISS_ATTR = "data-nextora-modal-dismiss";
 
@@ -36,6 +37,7 @@ type ModalStackEntry = {
 
 const stack: ModalStackEntry[] = [];
 let scrollLocked = false;
+let restoreScrollbarPadding: (() => void) | undefined;
 
 function getScrollbarWidth(): number {
 	const doc = document.documentElement;
@@ -46,15 +48,26 @@ function getScrollbarWidth(): number {
 	return Math.max(0, window.innerWidth - doc.clientWidth);
 }
 
-function lockScroll(lock: boolean): void {
+function lockScroll(lock: boolean, preserveScroll = false): void {
 	const doc = document.documentElement;
 	if (lock) {
 		if (!scrollLocked) {
 			const y = window.scrollY;
 			const scrollbarWidth = getScrollbarWidth();
+			// Reserve the removed scrollbar's space without changing viewport units.
+			if (preserveScroll && scrollbarWidth > 0) {
+				const style = window.getComputedStyle(doc);
+				const side = doc.clientLeft > parseFloat(style.borderLeftWidth) ? "left" : "right";
+				const property = `padding-${side}`;
+				const padding = parseFloat(style.getPropertyValue(property));
+				const value = doc.style.getPropertyValue(property);
+				const priority = doc.style.getPropertyPriority(property);
+				doc.style.setProperty(property, `${padding + scrollbarWidth}px`, "important");
+				restoreScrollbarPadding = () => doc.style.setProperty(property, value, priority);
+			}
 			doc.dataset.nextoraModalScrollY = String(y);
 			doc.style.setProperty("--nextora-modal-scroll-y", `-${y}px`);
-			doc.style.setProperty("--nextora-modal-scrollbar-width", `${scrollbarWidth}px`);
+			doc.style.setProperty("--nextora-modal-scrollbar-width", `${restoreScrollbarPadding ? 0 : scrollbarWidth}px`);
 			doc.classList.add("nextora-modal-scroll-lock");
 			scrollLocked = true;
 		}
@@ -64,7 +77,10 @@ function lockScroll(lock: boolean): void {
 		doc.style.removeProperty("--nextora-modal-scroll-y");
 		doc.style.removeProperty("--nextora-modal-scrollbar-width");
 		delete doc.dataset.nextoraModalScrollY;
-		window.scrollTo(0, y);
+		const restoreInstantly = preserveScroll || !!restoreScrollbarPadding;
+		restoreScrollbarPadding?.();
+		restoreScrollbarPadding = undefined;
+		window.scrollTo({ left: 0, top: y, behavior: restoreInstantly ? "instant" : "auto" });
 		scrollLocked = false;
 	}
 }
@@ -152,14 +168,15 @@ export function openModal(root: HTMLElement): void {
 
 	stack.push({ root, previousFocus, onKeyDown });
 	document.addEventListener("keydown", onKeyDown, true);
-	lockScroll(true);
+	const preserveScroll = root.hasAttribute(PRESERVE_SCROLL_ATTR);
+	lockScroll(true, preserveScroll);
 	setStackZIndex();
 
 	requestAnimationFrame(() => {
 		root.classList.add(OPEN_CLASS);
 		const focusables = getFocusable(surface);
 		const toFocus = focusables[0] ?? surface;
-		toFocus.focus();
+		toFocus.focus({ preventScroll: preserveScroll });
 		root.dispatchEvent(
 			new CustomEvent("nextora:modalopen", {
 				bubbles: true,
@@ -209,9 +226,10 @@ export function closeModal(root?: HTMLElement, afterClose?: () => void): void {
 		target.classList.remove(OPEN_CLASS);
 		target.setAttribute("hidden", "");
 		target.setAttribute("aria-hidden", "true");
-		lockScroll(false);
+		const preserveScroll = target.hasAttribute(PRESERVE_SCROLL_ATTR);
+		lockScroll(false, preserveScroll);
 		if (entry.previousFocus instanceof HTMLElement && document.contains(entry.previousFocus)) {
-			entry.previousFocus.focus();
+			entry.previousFocus.focus({ preventScroll: preserveScroll });
 		}
 		afterClose?.();
 	};
