@@ -4,6 +4,12 @@
 
 @import './style.css';
 
+/* Respect the selected editor device, even in a narrow desktop canvas. */
+.nextora-event-tec-editor-wrapper[data-event-controls-device="mobile"] .nextora-event-tec.nextora-event-tec--hide-arrows-mobile .nextora-event__arrow,
+.nextora-event-tec-editor-wrapper[data-event-controls-device="mobile"] .nextora-event-tec.nextora-event-tec--hide-pagination-mobile .nextora-event__pagination.swiper-pagination {
+	display: none !important;
+}
+
 /* Set the preview width before the parent flexbox measures the card grid. */
 .nextora-event-tec-editor-wrapper:has(> div > .nextora-event--cedarbrook),
 .nextora-event-tec-editor-wrapper:has(> div > .nextora-event--stillwater) {

@@ -53,6 +53,8 @@ export interface EventTecAttributes extends ChangtseOptions {
 	speed: number;
 	showArrows: boolean;
 	showPagination: boolean;
+	hideArrowsOnMobile?: boolean;
+	hidePaginationOnMobile?: boolean;
 	slidesPerView: number;
 	spaceBetween: number;
 	tabletSlides: number;

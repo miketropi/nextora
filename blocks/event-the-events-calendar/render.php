@@ -851,6 +851,15 @@ foreach ( $css_vars as $key => $value ) {
 $inline_style = implode( ';', $style_parts );
 
 $wrapper_classes = array( 'nextora-event', 'nextora-event-tec' );
+$hide_arrows_on_mobile = ( $is_template1 || $is_template2 ) && ! empty( $attributes['hideArrowsOnMobile'] );
+$hide_pagination_on_mobile = ( $is_template1 || $is_template2 ) && ! empty( $attributes['hidePaginationOnMobile'] );
+$mobile_visibility_controls = $hide_arrows_on_mobile || $hide_pagination_on_mobile;
+if ( $hide_arrows_on_mobile ) {
+	$wrapper_classes[] = 'nextora-event-tec--hide-arrows-mobile';
+}
+if ( $hide_pagination_on_mobile ) {
+	$wrapper_classes[] = 'nextora-event-tec--hide-pagination-mobile';
+}
 if ( $is_havsula ) {
 	$wrapper_classes[] = 'nextora-event--template-havsula';
 }
@@ -1810,7 +1819,7 @@ if ( $is_template1 ) {
 
 	$pagination_html = '';
 	if ( $show_pag && $slide_count > 1 ) {
-		$pagination_html = '<div class="nextora-event__pagination swiper-pagination"' . ( 'template5' === $template ? '' : ' aria-hidden="true"' ) . '></div>';
+		$pagination_html = '<div class="nextora-event__pagination swiper-pagination"' . ( 'template5' === $template || $mobile_visibility_controls ? '' : ' aria-hidden="true"' ) . '></div>';
 	}
 
 	$arrows_html = '';
@@ -1873,7 +1882,7 @@ if ( $is_template1 ) {
 	);
 	$opts_json   = wp_json_encode( $swiper_opts );
 	$opts_string = is_string( $opts_json ) ? $opts_json : '{}';
-	$pagination_html = $swiper_opts['showPagination'] ? '<div class="nextora-event__pagination swiper-pagination" aria-hidden="true"></div>' : '';
+	$pagination_html = $swiper_opts['showPagination'] ? '<div class="nextora-event__pagination swiper-pagination"' . ( $mobile_visibility_controls ? '' : ' aria-hidden="true"' ) . '></div>' : '';
 	$arrows_html     = $swiper_opts['showArrows']
 		? '<button type="button" class="nextora-event__arrow nextora-event__arrow--prev" aria-label="' . esc_attr__( 'Previous events', 'nextora' ) . '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><button type="button" class="nextora-event__arrow nextora-event__arrow--next" aria-label="' . esc_attr__( 'Next events', 'nextora' ) . '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>'
 		: '';
