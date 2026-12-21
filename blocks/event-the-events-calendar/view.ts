@@ -8,6 +8,7 @@ import { A11y, Autoplay, Keyboard, Navigation, Pagination } from 'swiper/modules
 import 'swiper/css';
 import 'swiper/css/navigation';
 import 'swiper/css/pagination';
+import { observeHavsulaTitleHeights } from './havsula-title-height';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -256,6 +257,10 @@ function initTemplate1Swiper(root: HTMLElement): void {
 				: {}),
 		});
 
+		if (isHavsula) {
+			const cleanupTitles = observeHavsulaTitleHeights(root);
+			swiper.on('destroy', cleanupTitles);
+		}
 		if (isSomoni || isHavsula) el.addEventListener('focusin', () => swiper.autoplay.stop());
 		requestAnimationFrame(() => ScrollTrigger.refresh());
 		window.setTimeout(finish, 220);

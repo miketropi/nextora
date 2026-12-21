@@ -244,6 +244,14 @@
       "type": "boolean",
       "default": true
     },
+    "hideArrowsOnMobile": {
+      "type": "boolean",
+      "default": false
+    },
+    "hidePaginationOnMobile": {
+      "type": "boolean",
+      "default": false
+    },
     "slidesPerView": {
       "type": "number",
       "default": 3

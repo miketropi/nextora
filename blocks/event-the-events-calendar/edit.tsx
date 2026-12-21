@@ -27,6 +27,7 @@ import {
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import ServerSideRender from '@wordpress/server-side-render';
+import { observeHavsulaTitleHeights } from './havsula-title-height';
 import CompactColorSettings from '../event/compact-settings';
 import type { EventTecAttributes, EventTecColorAttribute } from './types';
 import {
@@ -157,6 +158,8 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 		speed,
 		showArrows,
 		showPagination,
+		hideArrowsOnMobile = false,
+		hidePaginationOnMobile = false,
 		slidesPerView = 3,
 		spaceBetween = 24,
 		tabletSlides = 2,
@@ -178,6 +181,7 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 	const isSliderTemplate = template === 'template1' || template === 'template2' || template === 'template5' || isHavsula;
 	const blockProps = useBlockProps({
 		ref: containerRef,
+		'data-event-controls-device': previewDevice,
 		className: [
 			'nextora-event-tec-editor-wrapper',
 			template === 'template4' ? ['nextora-event--template4', enableAnimation ? `nextora-event--animation-${animationStyle || 'sequential'}` : ''].filter(Boolean).join(' ') : '',
@@ -218,6 +222,11 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 		},
 	});
 
+	useEffect(() => {
+		if (!isHavsula || !containerRef.current) return;
+		return observeHavsulaTitleHeights(containerRef.current);
+	}, [isHavsula, previewSlides]);
+
 	// Enable slider interactions in editor (arrow navigation and drag-to-scroll)
 	useEffect(() => {
 		const root = containerRef.current;
@@ -234,6 +243,19 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 
 			const slide = swiper.querySelector<HTMLElement>('.swiper-slide');
 			const scrollStep = slide ? slide.offsetWidth + spaceBetween : 320;
+			const dot = target.closest<HTMLElement>('[data-nextora-tec-preview-index]');
+			if (dot) {
+				e.preventDefault();
+				e.stopPropagation();
+				const reduced = root.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches;
+				swiper.scrollTo({ left: Number(dot.dataset.nextoraTecPreviewIndex) * scrollStep, behavior: reduced ? 'auto' : 'smooth' });
+				root.querySelectorAll<HTMLElement>('[data-nextora-tec-preview-index]').forEach(button => {
+					const active = button === dot;
+					button.classList.toggle('swiper-pagination-bullet-active', active);
+					button.setAttribute('aria-current', String(active));
+				});
+				return;
+			}
 
 			if (prevBtn) {
 				e.preventDefault();
@@ -291,6 +313,27 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 
 		const doc = root.ownerDocument || document;
 		const win = doc.defaultView || window;
+		// SSR previews do not load Swiper; show opt-in dots after each SSR refresh.
+		const refreshPreviewDots = () => {
+			if (!showPagination) return;
+			const pagination = root.querySelector<HTMLElement>('.nextora-event__pagination');
+			const count = Math.max(1, root.querySelectorAll('.swiper-slide').length - Math.ceil(previewSlides) + 1);
+			if (!pagination || pagination.children.length === count) return;
+			pagination.replaceChildren(...Array.from({ length: count }, (_, index) => {
+				const dot = doc.createElement('button');
+				dot.type = 'button';
+				dot.className = `swiper-pagination-bullet${index === 0 ? ' swiper-pagination-bullet-active' : ''}`;
+				dot.dataset.nextoraTecPreviewIndex = String(index);
+				dot.setAttribute('aria-label', `${__('Go to event slide', 'nextora')} ${index + 1}`);
+				dot.setAttribute('aria-current', String(index === 0));
+				return dot;
+			}));
+		};
+		const observer = new MutationObserver(refreshPreviewDots);
+		if (showPagination) {
+			observer.observe(root, { childList: true, subtree: true });
+			refreshPreviewDots();
+		}
 
 		root.addEventListener('click', onRootClick);
 		root.addEventListener('mousedown', onMouseDown);
@@ -298,12 +341,13 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 		win.addEventListener('mouseup', onMouseUp);
 
 		return () => {
+			observer.disconnect();
 			root.removeEventListener('click', onRootClick);
 			root.removeEventListener('mousedown', onMouseDown);
 			win.removeEventListener('mousemove', onMouseMove);
 			win.removeEventListener('mouseup', onMouseUp);
 		};
-	}, [template, previewSlides, spaceBetween, isSliderTemplate]);
+	}, [template, previewSlides, spaceBetween, isSliderTemplate, showPagination]);
 
 	const themePalette = useThemeColorPalette();
 	const lookupPalette = useMemo(
@@ -640,15 +684,32 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 							max={2000}
 							step={50}
 						/>
+					</PanelBody>
+				)}
+
+				{isSliderTemplate && (
+					<PanelBody title={__('Pagination & Arrows', 'nextora')} initialOpen={false}>
 						<ToggleControl
-							label={__('Show Arrows', 'nextora')}
+							label={__('Show pagination dots', 'nextora')}
+							checked={showPagination}
+							onChange={(val) => setAttributes({ showPagination: val })}
+						/>
+						<ToggleControl
+							label={__('Show arrows', 'nextora')}
 							checked={showArrows}
 							onChange={(val) => setAttributes({ showArrows: val })}
 						/>
 						<ToggleControl
-							label={__('Show Pagination Dots', 'nextora')}
-							checked={showPagination}
-							onChange={(val) => setAttributes({ showPagination: val })}
+							label={__('Hide Arrows on Mobile', 'nextora')}
+							help={__('Hide arrows below 768px without changing Show arrows.', 'nextora')}
+							checked={hideArrowsOnMobile}
+							onChange={(val) => setAttributes({ hideArrowsOnMobile: val })}
+						/>
+						<ToggleControl
+							label={__('Hide Pagination on Mobile', 'nextora')}
+							help={__('Hide pagination dots below 768px without changing Show pagination dots.', 'nextora')}
+							checked={hidePaginationOnMobile}
+							onChange={(val) => setAttributes({ hidePaginationOnMobile: val })}
 						/>
 					</PanelBody>
 				)}
@@ -684,8 +745,10 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 							colorProps('registerHoverBorderColor', __('Register button hover border', 'nextora')),
 							...(isSliderTemplate
 								? [
+										...(showPagination ? [
 										colorProps('paginationColor', __('Pagination dot', 'nextora')),
 										colorProps('paginationActiveColor', __('Pagination dot active', 'nextora')),
+										] : []),
 										colorProps('edgeFadeColor', __('Edge fade color', 'nextora')),
 									]
 								: []),

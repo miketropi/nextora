@@ -6,6 +6,15 @@
 @import '../event/taboche-row.css';
 @import '../event/awakenur-grid.css';
 
+/* Opt-in TEC-only mobile visibility; desktop/tablet follow the Show toggles. */
+@media (max-width: 767px) {
+	.nextora-event-tec.nextora-event-tec--hide-arrows-mobile:not(.nextora-event--editor) > .nextora-event__inner > .nextora-event__carousel-root > .nextora-event__arrow,
+	.nextora-event-tec.nextora-event-tec--hide-pagination-mobile:not(.nextora-event--editor) > .nextora-event__inner > .nextora-event__pagination.swiper-pagination,
+	.nextora-event-tec.nextora-event-tec--hide-pagination-mobile:not(.nextora-event--editor) > .nextora-event__inner > .nextora-event__carousel-root > .nextora-event__pagination.swiper-pagination {
+		display: none !important;
+	}
+}
+
 /**
  * Events block — front-end styles (.events-list design).
  */
@@ -1836,6 +1845,11 @@
 	border: 1px solid var(--nextora-event-card-border-color, transparent);
 	box-shadow: 0 8px 30px rgb(from var(--wp--preset--color--contrast) r g b / 0.05);
 }
+/* Match Havsula campaign corners without changing other Event templates. */
+.nextora-event-tec.nextora-event--template-havsula .nextora-event__havsula-card {
+	border-radius: 6px;
+	overflow: hidden;
+}
 .nextora-event--template-havsula .nextora-event__havsula-media {
 	aspect-ratio: 10 / 7;
 	overflow: hidden;
@@ -1882,6 +1896,9 @@
 	margin: 0 0 14px;
 	line-height: 1.2;
 	font-weight: 700;
+}
+.nextora-event-tec.nextora-event--template-havsula .nextora-event__havsula-title {
+	min-height: var(--nextora-event-havsula-title-height, 0px);
 }
 .nextora-event--template-havsula .nextora-event__havsula-title a {
 	color: inherit;
