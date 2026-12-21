@@ -224,6 +224,7 @@ function initTemplate1Swiper(root: HTMLElement): void {
 			loop: useLoop,
 			speed: (isSomoni || isHavsula) && reduced ? 0 : typeof opts.speed === 'number' ? opts.speed : 600,
 			watchOverflow: true,
+			...(isHavsula ? { watchSlidesProgress: true } : {}),
 			observer: true,
 			observeParents: true,
 			resizeObserver: true,

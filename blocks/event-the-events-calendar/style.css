@@ -1846,6 +1846,10 @@
 	box-shadow: 0 8px 30px rgb(from var(--wp--preset--color--contrast) r g b / 0.05);
 }
 /* Match Havsula campaign corners without changing other Event templates. */
+.nextora-event-tec.nextora-event--template-havsula .swiper-initialized .swiper-slide:not(.swiper-slide-visible) .nextora-event__havsula-card {
+	/* Offscreen cards must not cast a second shadow into the outer gutter. */
+	box-shadow: none;
+}
 .nextora-event-tec.nextora-event--template-havsula .nextora-event__havsula-card {
 	border-radius: 6px;
 	overflow: hidden;
