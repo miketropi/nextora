@@ -38,6 +38,8 @@ type StickyEntry = {
 	spacer: HTMLElement | null;
 	/** Document scrollY when the block should pin. */
 	pinScrollY: number;
+	/** Additional scroll distance for headers that first scroll away in their normal position (px). */
+	pinOffset: number;
 };
 
 function getHeaderShell(block: HTMLElement): HTMLElement {
@@ -80,6 +82,16 @@ function refreshPinScrollY(entry: StickyEntry, pinTop: number): void {
 	entry.pinScrollY = measurePinScrollY(entry.el, pinTop);
 }
 
+function shouldPin(entry: StickyEntry, y: number): boolean {
+	if (entry.pinOffset > 0) {
+		if (entry.el.classList.contains(PINNED_CLASS)) {
+			return y > entry.pinScrollY;
+		}
+		return y >= entry.pinScrollY + entry.pinOffset;
+	}
+	return y >= entry.pinScrollY - 1;
+}
+
 function updateGeometry(
 	entry: StickyEntry,
 	pinTop: number,
@@ -97,7 +109,11 @@ function updateGeometry(
 	}
 }
 
-function setPinned(entry: StickyEntry, pinned: boolean): void {
+function setPinned(
+	entry: StickyEntry,
+	pinned: boolean,
+	hiddenState: Map<StickyEntry, boolean>,
+): void {
 	const { el } = entry;
 	const wasPinned = el.classList.contains(PINNED_CLASS);
 	if (wasPinned === pinned) {
@@ -107,6 +123,10 @@ function setPinned(entry: StickyEntry, pinned: boolean): void {
 	el.classList.toggle(PINNED_CLASS, pinned);
 
 	if (pinned) {
+		if (entry.pinOffset > 0) {
+			hiddenState.set(entry, true);
+			setHidden(entry, true);
+		}
 		let spacer = entry.spacer;
 		if (!spacer) {
 			spacer = document.createElement("div");
@@ -119,6 +139,7 @@ function setPinned(entry: StickyEntry, pinned: boolean): void {
 		return;
 	}
 
+	hiddenState.delete(entry);
 	el.classList.remove(HIDDEN_CLASS);
 	el.style.setProperty(VAR_TRANSLATE_Y, "0px");
 
@@ -144,6 +165,7 @@ function collectEntries(): StickyEntry[] {
 			shell: getHeaderShell(el),
 			spacer: null,
 			pinScrollY: 0,
+			pinOffset: 0,
 		}),
 	);
 }
@@ -172,11 +194,17 @@ export function initHeaderSticky(): void {
 	const syncLayout = (): void => {
 		const pinTop = measurePinTop();
 		for (const entry of entries) {
+			if (entry.el.matches(SCROLL_UP_SEL)) {
+				const offset = getComputedStyle(entry.el).getPropertyValue(
+					"--nextora-header-sticky-pin-offset",
+				);
+				entry.pinOffset = Math.max(0, Number.parseFloat(offset) || 0);
+			}
 			refreshPinScrollY(entry, pinTop);
-			const pinned = window.scrollY >= entry.pinScrollY - 1;
+			const pinned = shouldPin(entry, window.scrollY);
 			// Crucial: ALWAYS refreshBox = true on resize/sync so width/left never freeze!
 			updateGeometry(entry, pinTop, true);
-			setPinned(entry, pinned);
+			setPinned(entry, pinned, hiddenState);
 			if (pinned && entry.spacer) {
 				entry.spacer.style.height = `${entry.el.offsetHeight}px`;
 			}
@@ -196,14 +224,10 @@ export function initHeaderSticky(): void {
 
 		for (const entry of entries) {
 			refreshPinScrollY(entry, pinTop);
-			const pinned = y >= entry.pinScrollY - 1;
+			const pinned = shouldPin(entry, y);
 			const wasPinned = entry.el.classList.contains(PINNED_CLASS);
 			updateGeometry(entry, pinTop, !pinned || !wasPinned);
-			setPinned(entry, pinned);
-
-			if (!pinned) {
-				hiddenState.set(entry, false);
-			}
+			setPinned(entry, pinned, hiddenState);
 		}
 
 		for (const entry of scrollUpEntries) {
@@ -216,7 +240,7 @@ export function initHeaderSticky(): void {
 			const hideThreshold = entry.pinScrollY + hideAfter;
 
 			// Elastic overscroll or near the top: always keep visible.
-			if (y < hideThreshold) {
+			if (entry.pinOffset === 0 && y < hideThreshold) {
 				accumulatedDelta = 0;
 				hiddenState.set(entry, false);
 				setHidden(entry, false);
