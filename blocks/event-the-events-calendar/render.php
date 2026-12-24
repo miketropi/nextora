@@ -526,6 +526,9 @@ if ( function_exists( 'tribe_get_events' ) ) {
 				'terms'    => is_numeric( $category ) ? (int) $category : $category,
 			),
 		);
+		if ( 'template10' === $template && ! empty( $attributes['evergroveIncludeHidden'] ) ) {
+			$query_args['hide_upcoming'] = false;
+		}
 	}
 
 	if ( 'event_date' === $order_by ) {
@@ -789,6 +792,12 @@ if ( 'template8' === $template ) {
 if ( 'template7' === $template ) {
 	require_once dirname( __DIR__ ) . '/event/taboche-row.php';
 	echo nextora_event_render_taboche_list( $events, $attributes, 'nextora_event_tec_get_color_props', 'nextora_event_tec_resolve_color' );
+	return;
+}
+
+if ( 'template10' === $template ) {
+	require_once __DIR__ . '/evergrove.php';
+	nextora_event_tec_render_evergrove( $events, $attributes );
 	return;
 }
 

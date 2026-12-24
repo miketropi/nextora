@@ -38,6 +38,7 @@
     }
   },
   "attributes": {
+    "evergroveIncludeHidden": { "type": "boolean", "default": false },
     "havsulaShowCategories": { "type": "boolean", "default": true },
     "havsulaCategoryColor": { "type": "string", "default": "" },
     "havsulaCategoryBackgroundColor": { "type": "string", "default": "" },

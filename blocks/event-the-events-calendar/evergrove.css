@@ -1,0 +1,167 @@
+.nextora-event-evergrove {
+	container: nextora-evergrove / inline-size;
+	display: grid;
+	gap: var(--wp--preset--spacing--10);
+}
+
+.nextora-event-evergrove .nextora-event-evergrove__card {
+	display: flex;
+	align-items: center;
+	gap: var(--wp--preset--spacing--30);
+	box-sizing: border-box;
+	min-width: 0;
+	padding: var(--wp--preset--spacing--20);
+	border: 1px solid color-mix(in srgb, var(--wp--preset--color--contrast) 16%, transparent);
+}
+
+.nextora-event-evergrove .nextora-event-evergrove__badge {
+	display: flex;
+	flex: 0 0 8.5rem;
+	flex-direction: column;
+	align-self: stretch;
+	align-items: center;
+	justify-content: center;
+	gap: var(--wp--preset--spacing--10);
+	padding: var(--wp--preset--spacing--10);
+	text-align: center;
+}
+
+.nextora-event-evergrove .nextora-event-evergrove__day {
+	font-family: var(--nextora-font-heading);
+	font-weight: 800;
+	line-height: 0.9;
+}
+
+.nextora-event-evergrove .nextora-event-evergrove__month,
+.nextora-event-evergrove .nextora-event-evergrove__category {
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	line-height: 1.25;
+}
+
+.nextora-event-evergrove .nextora-event-evergrove__media {
+	flex: 0 0 min(22cqi, 16.5rem);
+	min-width: 0;
+	aspect-ratio: 33 / 25;
+	overflow: hidden;
+}
+
+.nextora-event-evergrove .nextora-event-evergrove__media img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.nextora-event-evergrove .nextora-event-evergrove__details {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.nextora-event-evergrove .nextora-event-evergrove__title {
+	margin: 0 0 var(--wp--preset--spacing--10);
+	font-weight: 600;
+	line-height: 1.2;
+	text-transform: none;
+}
+
+.nextora-event-evergrove .nextora-event-evergrove__category {
+	margin: 0 0 0.5em;
+}
+
+.nextora-event-evergrove .nextora-event-evergrove__meta {
+	margin: 0;
+	line-height: 1.5;
+}
+
+.nextora-event-evergrove .nextora-event-evergrove__action {
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: 8.5rem;
+	min-height: 3.5rem;
+	max-width: 100%;
+	padding: var(--wp--preset--spacing--10) var(--wp--preset--spacing--30);
+	border: 2px solid var(--nextora-evergrove-button-border, var(--wp--preset--color--contrast));
+	border-radius: 0;
+	background: var(--nextora-evergrove-button-bg, transparent);
+	color: var(--nextora-evergrove-button-text, var(--wp--preset--color--contrast));
+	text-align: center;
+	text-decoration: none;
+	overflow-wrap: anywhere;
+}
+
+.nextora-event-evergrove .nextora-event-evergrove__action:is(:hover, :focus-visible) {
+	border-color: var(--nextora-evergrove-button-hover-border, var(--wp--preset--color--contrast));
+	background: var(--nextora-evergrove-button-hover-bg, var(--wp--preset--color--contrast));
+	color: var(--nextora-evergrove-button-hover-text, var(--wp--preset--color--base));
+}
+
+.nextora-event-evergrove .nextora-event-evergrove__action:focus-visible {
+	outline: 2px solid var(--wp--preset--color--contrast);
+	outline-offset: 3px;
+}
+
+@container nextora-evergrove (max-width: 63rem) {
+	.nextora-event-evergrove .nextora-event-evergrove__card {
+		display: grid;
+		grid-template-columns: auto auto minmax(0, 1fr);
+		gap: var(--wp--preset--spacing--20);
+	}
+
+	.nextora-event-evergrove .nextora-event-evergrove__badge {
+		grid-area: 1 / 1 / span 2;
+		min-width: 6rem;
+	}
+
+	.nextora-event-evergrove .nextora-event-evergrove__media {
+		grid-area: 1 / 2 / span 2;
+		width: min(24cqi, 16.5rem);
+	}
+
+	.nextora-event-evergrove .nextora-event-evergrove__details {
+		grid-column: 3;
+	}
+
+	.nextora-event-evergrove .nextora-event-evergrove__action {
+		grid-column: 3;
+		justify-self: start;
+	}
+}
+
+@container nextora-evergrove (max-width: 43rem) {
+	.nextora-event-evergrove .nextora-event-evergrove__card {
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: var(--wp--preset--spacing--10);
+	}
+
+	.nextora-event-evergrove .nextora-event-evergrove__media {
+		grid-area: auto / 1 / auto / -1;
+		order: -1;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+	}
+
+	.nextora-event-evergrove .nextora-event-evergrove__badge {
+		grid-area: auto / 1;
+		align-self: start;
+		min-width: 0;
+	}
+
+	.nextora-event-evergrove .nextora-event-evergrove__day {
+		font-size: var(--wp--preset--font-size--large) !important;
+	}
+
+	.nextora-event-evergrove .nextora-event-evergrove__details {
+		grid-column: 2;
+	}
+
+	.nextora-event-evergrove .nextora-event-evergrove__card:not(:has(.nextora-event-evergrove__badge)) .nextora-event-evergrove__details,
+	.nextora-event-evergrove .nextora-event-evergrove__action {
+		grid-column: 1 / -1;
+	}
+}
