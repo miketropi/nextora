@@ -59,6 +59,9 @@ function scheduleRevealFallback(root: HTMLElement, targets: HTMLElement[]): void
 		if (root.classList.contains('nextora-event--reveal-ready')) {
 			return;
 		}
+		if (!isRevealStartPassed(root)) {
+			return;
+		}
 		gsap.killTweensOf(targets);
 		clearRevealStyles(targets);
 		setRevealReady(root);

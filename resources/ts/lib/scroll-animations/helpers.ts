@@ -20,6 +20,191 @@ let pluginRegistered = false;
 
 /** Tweens already handed off from ScrollTrigger to time-based playback at page bottom. */
 const bottomRevealPlayed = new WeakSet<gsap.core.Animation>();
+const bottomTriggerPlayed = new WeakSet<ScrollTrigger>();
+
+/**
+ * Shared IntersectionObserver-based reveal registry for one-shot (`once: true`) scroll
+ * animations. Eliminates 50+ synchronous `ScrollTrigger.create()` layout thrushes during
+ * boot and drops `DOMContentLoaded` / `window.load` refresh overhead to near zero.
+ */
+type PendingIoReveal = {
+	trigger: HTMLElement;
+	play: () => void;
+	observer: IntersectionObserver;
+};
+
+const pendingIoReveals = new Set<PendingIoReveal>();
+const ioByRootMargin = new Map<string, IntersectionObserver>();
+const ioCallbacksByEl = new WeakMap<Element, Set<PendingIoReveal>>();
+let bottomScrollCheckBound = false;
+let bottomScrollRafId = 0;
+
+function rootMarginForStart(start: string): string {
+	const match = start.match(/top\s+(\d+(?:\.\d+)?)%/i);
+	if (match) {
+		const pct = Math.max(0, Math.min(100, parseFloat(match[1])));
+		const bottomInset = Math.round(100 - pct);
+		return `0px 0px -${bottomInset}% 0px`;
+	}
+	return "0px 0px -15% 0px";
+}
+
+function firePendingIoReveal(entry: PendingIoReveal): void {
+	if (!pendingIoReveals.has(entry)) {
+		return;
+	}
+	pendingIoReveals.delete(entry);
+	const set = ioCallbacksByEl.get(entry.trigger);
+	if (set) {
+		set.delete(entry);
+		if (set.size === 0) {
+			entry.observer.unobserve(entry.trigger);
+		}
+	} else {
+		entry.observer.unobserve(entry.trigger);
+	}
+	entry.play();
+}
+
+function getRevealObserver(rootMargin: string): IntersectionObserver {
+	let io = ioByRootMargin.get(rootMargin);
+	if (io) {
+		return io;
+	}
+	io = new IntersectionObserver(
+		(entries) => {
+			for (const ioEntry of entries) {
+				if (!ioEntry.isIntersecting && ioEntry.boundingClientRect.top > (ioEntry.rootBounds?.bottom ?? window.innerHeight)) {
+					continue;
+				}
+				const set = ioCallbacksByEl.get(ioEntry.target);
+				if (!set) {
+					continue;
+				}
+				// Copy because firing mutates the set.
+				for (const pending of Array.from(set)) {
+					if (pending.observer === io) {
+						firePendingIoReveal(pending);
+					}
+				}
+			}
+		},
+		{ rootMargin, threshold: 0 },
+	);
+	ioByRootMargin.set(rootMargin, io);
+	return io;
+}
+
+function bindBottomScrollCheck(): void {
+	if (bottomScrollCheckBound || typeof window === "undefined") {
+		return;
+	}
+	bottomScrollCheckBound = true;
+	window.addEventListener(
+		"scroll",
+		() => {
+			if (pendingIoReveals.size === 0 || bottomScrollRafId) {
+				return;
+			}
+			bottomScrollRafId = window.requestAnimationFrame(() => {
+				bottomScrollRafId = 0;
+				if (pendingIoReveals.size === 0) {
+					return;
+				}
+				forcePlayInViewIoReveals();
+				if (pendingIoReveals.size === 0) {
+					return;
+				}
+				const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+				if (window.scrollY >= maxScroll - 8) {
+					forcePlayAllIoReveals();
+				}
+			});
+		},
+		{ passive: true },
+	);
+}
+
+/**
+ * Observe a one-shot reveal trigger with a shared IntersectionObserver (zero boot reflow).
+ */
+export function observeOneShotReveal(trigger: HTMLElement, start: string, play: () => void): void {
+	if (typeof IntersectionObserver === "undefined") {
+		play();
+		return;
+	}
+	const rootMargin = rootMarginForStart(start);
+	const observer = getRevealObserver(rootMargin);
+	const entry: PendingIoReveal = { trigger, play, observer };
+	pendingIoReveals.add(entry);
+	let set = ioCallbacksByEl.get(trigger);
+	if (!set) {
+		set = new Set();
+		ioCallbacksByEl.set(trigger, set);
+	}
+	set.add(entry);
+	observer.observe(trigger);
+	bindBottomScrollCheck();
+}
+
+export function forcePlayAllIoReveals(): void {
+	for (const entry of Array.from(pendingIoReveals)) {
+		firePendingIoReveal(entry);
+	}
+}
+
+export function forcePlayInViewIoReveals(): void {
+	const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+	for (const entry of Array.from(pendingIoReveals)) {
+		if (!entry.trigger.isConnected) {
+			pendingIoReveals.delete(entry);
+			continue;
+		}
+		const rect = entry.trigger.getBoundingClientRect();
+		if (rect.top <= vh * 0.92) {
+			firePendingIoReveal(entry);
+		}
+	}
+}
+
+/**
+ * Batch state used during `scanScrollAnimations()` to separate DOM reads, DOM writes,
+ * and observer/ScrollTrigger registrations into distinct passes (zero forced layout thrashing).
+ */
+let batchViewportCache: WeakMap<HTMLElement, boolean> | null = null;
+let batchTriggerQueue: Array<() => void> | null = null;
+
+export function beginScrollAnimationBatch(viewportCache: WeakMap<HTMLElement, boolean>): void {
+	batchViewportCache = viewportCache;
+	batchTriggerQueue = [];
+}
+
+export function flushScrollAnimationBatch(): void {
+	const queue = batchTriggerQueue;
+	batchViewportCache = null;
+	batchTriggerQueue = null;
+	if (!queue?.length) {
+		return;
+	}
+	for (const setup of queue) {
+		setup();
+	}
+}
+
+export function isBatchInInitialViewport(el: HTMLElement): boolean {
+	if (batchViewportCache?.has(el)) {
+		return batchViewportCache.get(el) === true;
+	}
+	return isInInitialRevealViewport(el);
+}
+
+export function queueBatchedScrollTrigger(setup: () => void): void {
+	if (batchTriggerQueue) {
+		batchTriggerQueue.push(setup);
+	} else {
+		setup();
+	}
+}
 
 export function ensureGsapPlugins(): void {
 	if (pluginRegistered) {
@@ -41,14 +226,8 @@ export function isElementHidden(el: HTMLElement): boolean {
 	if (el.offsetWidth === 0 && el.offsetHeight === 0) {
 		return true;
 	}
-	let current: HTMLElement | null = el;
-	while (current) {
-		if (window.getComputedStyle(current).visibility === "hidden") {
-			return true;
-		}
-		current = current.parentElement;
-	}
-	return false;
+	// CSS `visibility` is inherited, so a single computed check on `el` covers hidden ancestors too.
+	return window.getComputedStyle(el).visibility === "hidden";
 }
 
 const REVEAL_GEN_ATTR = "data-scroll-reveal-gen";
@@ -121,8 +300,9 @@ export function resolveAnimationClass(el: HTMLElement): AnimationClassName | nul
 
 
 function markInitialized(el: HTMLElement): void {
-	// Never mark as ready if container is currently hidden (reset in progress)
-	if (isElementHidden(el)) return;
+	// Never mark as ready if container is currently hidden (reset in progress).
+	// During a pre-validated scan batch, visibility was already verified in Phase 1.
+	if (!batchViewportCache && isElementHidden(el)) return;
 	el.setAttribute(INIT_ATTR, "1");
 	el.classList.remove("nextora-scroll-animation--pending");
 	el.classList.add("nextora-scroll-animation--ready");
@@ -134,29 +314,43 @@ function skipAnimation(el: HTMLElement): void {
 	markInitialized(el);
 }
 
-function buildScrollTweenVars(
+function createDeferredScrollTween(
+	target: gsap.TweenTarget,
+	from: gsap.TweenVars,
+	to: gsap.TweenVars,
 	trigger: HTMLElement,
 	options: ScrollAnimationOptions,
-	target?: HTMLElement,
-): gsap.TweenVars {
-	const node = target ?? trigger;
-	const gen = nextRevealGen(trigger);
-
-	return {
+	onComplete: () => void,
+	stagger?: number,
+): void {
+	gsap.set(target, from);
+	const tweenVars: gsap.TweenVars = {
+		...to,
 		delay: options.delay,
 		duration: options.duration,
 		ease: options.ease,
-		scrollTrigger: {
+		paused: true,
+		onComplete,
+	};
+	if (stagger !== undefined) {
+		tweenVars.stagger = stagger;
+	}
+	const tween = gsap.to(target, tweenVars);
+	if (SCROLL_REVEAL_ONCE) {
+		observeOneShotReveal(trigger, DEFAULT_SCROLL_START, () => {
+			tween.play();
+		});
+		return;
+	}
+	queueBatchedScrollTrigger(() => {
+		ScrollTrigger.create({
 			trigger,
 			start: DEFAULT_SCROLL_START,
 			once: SCROLL_REVEAL_ONCE,
 			id: SCROLL_REVEAL_TRIGGER_ID,
-		},
-		onComplete: () => {
-			if (getRevealGen(trigger) !== gen) return;
-			gsap.set(node, { clearProps: "opacity,transform,translate,rotate,scale" });
-		},
-	};
+			animation: tween,
+		});
+	});
 }
 
 /** Each `ul > li` fades in up when it enters the viewport (same motion as `animation-fade-in-up`). */
@@ -171,7 +365,7 @@ function initFadeListGridAnimation(el: HTMLElement, options: ScrollAnimationOpti
 
 	el.classList.remove("nextora-scroll-animation--pending");
 	const gen = nextRevealGen(el);
-	const revealImmediately = isInInitialRevealViewport(el);
+	const revealImmediately = isBatchInInitialViewport(el);
 
 	const isMegaMenu = Boolean(el.closest(".has-mega-menu, .beplus-vmn-mega-panel"));
 	if (revealImmediately) {
@@ -204,15 +398,12 @@ function initFadeListGridAnimation(el: HTMLElement, options: ScrollAnimationOpti
 	} else {
 		items.forEach((item) => {
 			item.classList.add("nextora-scroll-animation--pending");
-			gsap.fromTo(item, from, {
-				...to,
-				...buildScrollTweenVars(item, options, item),
-				onComplete: () => {
-					if (getRevealGen(el) !== gen) return;
-					item.classList.remove("nextora-scroll-animation--pending");
-					item.classList.add("nextora-scroll-animation--ready");
-					gsap.set(item, { clearProps: "opacity,transform,translate,rotate,scale" });
-				},
+			nextRevealGen(item);
+			createDeferredScrollTween(item, from, to, item, options, () => {
+				if (getRevealGen(el) !== gen) return;
+				item.classList.remove("nextora-scroll-animation--pending");
+				item.classList.add("nextora-scroll-animation--ready");
+				gsap.set(item, { clearProps: "opacity,transform,translate,rotate,scale" });
 			});
 		});
 	}
@@ -232,7 +423,7 @@ function initInnerFadeAnimation(el: HTMLElement, options: ScrollAnimationOptions
 
 	el.classList.remove("nextora-scroll-animation--pending");
 	const gen = nextRevealGen(el);
-	const revealImmediately = isInInitialRevealViewport(el);
+	const revealImmediately = isBatchInInitialViewport(el);
 
 	const isMegaMenu = Boolean(el.closest(".has-mega-menu, .beplus-vmn-mega-panel"));
 	if (revealImmediately) {
@@ -265,15 +456,12 @@ function initInnerFadeAnimation(el: HTMLElement, options: ScrollAnimationOptions
 	} else {
 		targets.forEach((target) => {
 			target.classList.add("nextora-scroll-animation--pending");
-			gsap.fromTo(target, from, {
-				...to,
-				...buildScrollTweenVars(target, options, target),
-				onComplete: () => {
-					if (getRevealGen(el) !== gen) return;
-					target.classList.remove("nextora-scroll-animation--pending");
-					target.classList.add("nextora-scroll-animation--ready");
-					gsap.set(target, { clearProps: "opacity,transform,translate,rotate,scale" });
-				},
+			nextRevealGen(target);
+			createDeferredScrollTween(target, from, to, target, options, () => {
+				if (getRevealGen(el) !== gen) return;
+				target.classList.remove("nextora-scroll-animation--pending");
+				target.classList.add("nextora-scroll-animation--ready");
+				gsap.set(target, { clearProps: "opacity,transform,translate,rotate,scale" });
 			});
 		});
 	}
@@ -334,7 +522,7 @@ export function initElementAnimations(el: HTMLElement): void {
 				markInitialized(el);
 			} else {
 				const { from, to } = factory({ distance: options.distance });
-				const revealImmediately = isInInitialRevealViewport(el);
+				const revealImmediately = isBatchInInitialViewport(el);
 
 			if (options.stagger !== null && el.children.length > 0) {
 					const targets = Array.from(el.children) as HTMLElement[];
@@ -342,35 +530,35 @@ export function initElementAnimations(el: HTMLElement): void {
 				el.classList.remove("nextora-scroll-animation--pending");
 				const gen = nextRevealGen(el);
 				targets.forEach((child) => child.classList.add("nextora-scroll-animation--pending"));
-				gsap.set(targets, from);
+				const onCompleteStagger = (): void => {
+					if (getRevealGen(el) !== gen) return;
+					targets.forEach((child) => {
+						child.classList.remove("nextora-scroll-animation--pending");
+						child.classList.add("nextora-scroll-animation--ready");
+						gsap.set(child, { clearProps: "opacity,transform,translate,rotate,scale" });
+					});
+				};
+				if (revealImmediately) {
+					gsap.set(targets, from);
 					const play = (): void => {
-						const tweenVars = revealImmediately
-							? { delay: options.delay, duration: options.duration, ease: options.ease }
-							: buildScrollTweenVars(el, options);
 						gsap.to(targets, {
 							...to,
-							...tweenVars,
+							delay: options.delay,
+							duration: options.duration,
+							ease: options.ease,
 							stagger,
-							onComplete: () => {
-							if (getRevealGen(el) !== gen) return;
-							targets.forEach((child) => {
-							child.classList.remove("nextora-scroll-animation--pending");
-							child.classList.add("nextora-scroll-animation--ready");
-							gsap.set(child, { clearProps: "opacity,transform,translate,rotate,scale" });
-						});
-							},
+							onComplete: onCompleteStagger,
 						});
 					};
 					const isMegaMenu = Boolean(el.closest(".has-mega-menu, .beplus-vmn-mega-panel"));
-					if (revealImmediately) {
-						if (isMegaMenu) {
-							play();
-						} else {
-							afterInitialLayout(play);
-						}
-					} else {
+					if (isMegaMenu) {
 						play();
+					} else {
+						afterInitialLayout(play);
 					}
+				} else {
+					createDeferredScrollTween(targets, from, to, el, options, onCompleteStagger, stagger);
+				}
 				} else {
 					const isMegaMenu = Boolean(el.closest(".has-mega-menu, .beplus-vmn-mega-panel"));
 					if (revealImmediately) {
@@ -396,7 +584,11 @@ export function initElementAnimations(el: HTMLElement): void {
 							afterInitialLayout(playSingle);
 						}
 					} else {
-						gsap.fromTo(el, from, { ...to, ...buildScrollTweenVars(el, options) });
+						const gen = nextRevealGen(el);
+						createDeferredScrollTween(el, from, to, el, options, () => {
+							if (getRevealGen(el) !== gen) return;
+							gsap.set(el, { clearProps: "opacity,transform,translate,rotate,scale" });
+						});
 					}
 				}
 		}
@@ -404,15 +596,17 @@ export function initElementAnimations(el: HTMLElement): void {
 
 	if (hasParallax && options.parallaxSpeed !== null) {
 		const speed = options.parallaxSpeed;
-		gsap.to(el, {
-			y: () => speed * 100,
-			ease: "none",
-			scrollTrigger: {
-				trigger: el,
-				start: "top bottom",
-				end: "bottom top",
-				scrub: true,
-			},
+		queueBatchedScrollTrigger(() => {
+			gsap.to(el, {
+				y: () => speed * 100,
+				ease: "none",
+				scrollTrigger: {
+					trigger: el,
+					start: "top bottom",
+					end: "bottom top",
+					scrub: true,
+				},
+			});
 		});
 	}
 
@@ -447,14 +641,26 @@ function isAtPageBottom(scroller: Element | Window): boolean {
 
 /** Detach scroll control and play the reveal tween with its configured duration/ease. */
 function playBottomReveal(st: ScrollTrigger): void {
-	const tween = st.animation;
-	if (!tween || st.progress > 0 || bottomRevealPlayed.has(tween)) {
+	if (bottomTriggerPlayed.has(st)) {
 		return;
 	}
-
-	bottomRevealPlayed.add(tween);
-	st.kill(false);
-	tween.play();
+	const tween = st.animation;
+	if (tween) {
+		if (st.progress > 0 || bottomRevealPlayed.has(tween)) {
+			return;
+		}
+		bottomRevealPlayed.add(tween);
+		bottomTriggerPlayed.add(st);
+		st.kill(false);
+		tween.play();
+		return;
+	}
+	if (typeof st.vars?.onEnter === "function" && st.progress === 0) {
+		bottomTriggerPlayed.add(st);
+		const onEnter = st.vars.onEnter;
+		st.kill(false);
+		onEnter(st);
+	}
 }
 
 /**
@@ -466,13 +672,19 @@ export function revealBottomAnchoredTriggers(): void {
 		return;
 	}
 
+	if (pendingIoReveals.size > 0 && isAtPageBottom(window)) {
+		forcePlayAllIoReveals();
+	}
+
 	ScrollTrigger.getAll().forEach((st) => {
 		if (st.vars?.id !== SCROLL_REVEAL_TRIGGER_ID) {
 			return;
 		}
-
+		if (bottomTriggerPlayed.has(st) || st.progress > 0) {
+			return;
+		}
 		const tween = st.animation;
-		if (!tween || st.progress > 0 || bottomRevealPlayed.has(tween)) {
+		if (tween && bottomRevealPlayed.has(tween)) {
 			return;
 		}
 

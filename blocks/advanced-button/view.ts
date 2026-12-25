@@ -88,7 +88,87 @@ function initReveal( root: HTMLElement ): void {
 }
 
 function initAll(): void {
-	document.querySelectorAll< HTMLElement >( BLOCK_SELECTOR ).forEach( initReveal );
+	const roots = Array.from( document.querySelectorAll< HTMLElement >( BLOCK_SELECTOR ) );
+	if ( ! roots.length ) {
+		return;
+	}
+
+	const reduced = prefersReducedMotion();
+	const toReveal: Array< { root: HTMLElement; immediate: boolean } > = [];
+
+	// Phase 1 (reads): check viewport intersection before any DOM writes.
+	for ( const root of roots ) {
+		if ( root.getAttribute( 'data-nextora-scroll-reveal' ) !== '1' || reduced ) {
+			continue;
+		}
+		if ( root.getAttribute( BLOCK_INIT_ATTR ) === '1' ) {
+			continue;
+		}
+		toReveal.push( { root, immediate: isInInitialRevealViewport( root ) } );
+	}
+
+	// Phase 2 (writes): opt-out non-revealed buttons and set initial hidden state.
+	for ( const root of roots ) {
+		if ( root.getAttribute( 'data-nextora-scroll-reveal' ) !== '1' || reduced ) {
+			optOutScrollAnimation( root );
+		}
+	}
+
+	const pendingMap = new WeakMap< Element, gsap.core.Tween >();
+	let revealObserver: IntersectionObserver | null = null;
+	if ( typeof IntersectionObserver !== 'undefined' ) {
+		revealObserver = new IntersectionObserver(
+			( entries ) => {
+				for ( const entry of entries ) {
+					if ( ! entry.isIntersecting && entry.boundingClientRect.top > ( entry.rootBounds?.bottom ?? window.innerHeight ) ) {
+						continue;
+					}
+					const tween = pendingMap.get( entry.target );
+					if ( tween ) {
+						pendingMap.delete( entry.target );
+						revealObserver?.unobserve( entry.target );
+						tween.play();
+					}
+				}
+			},
+			{ rootMargin: '0px 0px -12% 0px', threshold: 0 },
+		);
+	}
+
+	for ( const { root, immediate } of toReveal ) {
+		root.setAttribute( BLOCK_INIT_ATTR, '1' );
+		root.setAttribute( GLOBAL_INIT_ATTR, '1' );
+		root.classList.add( 'nextora-advanced-button--reveal-pending' );
+
+		if ( immediate ) {
+			gsap.set( root, { opacity: 0, y: 28 } );
+			afterInitialLayout( () => playReveal( root, false ) );
+		} else {
+			const delay = resolveDelay( root );
+			gsap.set( root, { opacity: 0, y: 28 } );
+			const tweenVars: gsap.TweenVars = {
+				opacity: 1,
+				y: 0,
+				duration: 0.95,
+				ease: 'power3.out',
+				paused: true,
+				onComplete: () => {
+					root.classList.remove( 'nextora-advanced-button--reveal-pending' );
+					root.classList.add( 'nextora-advanced-button--reveal-ready' );
+				},
+			};
+			if ( delay > 0 ) {
+				tweenVars.delay = delay;
+			}
+			const tween = gsap.to( root, tweenVars );
+			if ( revealObserver ) {
+				pendingMap.set( root, tween );
+				revealObserver.observe( root );
+			} else {
+				tween.play();
+			}
+		}
+	}
 }
 
 if ( document.readyState === 'loading' ) {

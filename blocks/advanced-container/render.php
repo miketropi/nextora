@@ -397,6 +397,14 @@ $light_rays_distortion     = isset( $attributes['lightRaysDistortion'] ) ? max( 
 $ripples_drop_radius       = isset( $attributes['ripplesDropRadius'] ) ? max( 5, min( 120, (int) $attributes['ripplesDropRadius'] ) ) : 20;
 $ripples_perturbance       = isset( $attributes['ripplesPerturbance'] ) ? max( 0.005, min( 0.15, (float) $attributes['ripplesPerturbance'] ) ) : 0.03;
 $ripples_resolution        = isset( $attributes['ripplesResolution'] ) ? max( 64, min( 1024, (int) $attributes['ripplesResolution'] ) ) : 256;
+$sunbeams_origin_raw       = isset( $attributes['sunbeamsOrigin'] ) ? (string) $attributes['sunbeamsOrigin'] : 'top-left';
+$sunbeams_origin           = in_array( $sunbeams_origin_raw, array( 'top-left', 'top-right', 'top-center' ), true ) ? $sunbeams_origin_raw : 'top-left';
+$sunbeams_color            = nextora_ac_resolve_color( isset( $attributes['sunbeamsColor'] ) ? (string) $attributes['sunbeamsColor'] : '' );
+$sunbeams_intensity        = isset( $attributes['sunbeamsIntensity'] ) ? max( 0.2, min( 1.5, (float) $attributes['sunbeamsIntensity'] ) ) : 1.0;
+$sunbeams_speed            = isset( $attributes['sunbeamsSpeed'] ) ? max( 0.4, min( 2.0, (float) $attributes['sunbeamsSpeed'] ) ) : 1.0;
+$sunbeams_dust_motes       = ! array_key_exists( 'sunbeamsDustMotes', $attributes ) || ! empty( $attributes['sunbeamsDustMotes'] );
+$sunbeams_mote_count       = isset( $attributes['sunbeamsMoteCount'] ) ? max( 10, min( 80, (int) $attributes['sunbeamsMoteCount'] ) ) : 34;
+$sunbeams_dappled_shade    = ! array_key_exists( 'sunbeamsDappledShade', $attributes ) || ! empty( $attributes['sunbeamsDappledShade'] );
 
 if ( $background_image_id > 0 && '' === $background_image_url ) {
 	$resolved_image = wp_get_attachment_image_url( $background_image_id, 'full' );
@@ -545,6 +553,15 @@ if ( $enable_ambient_animation && 'light-rays' === $ambient_animation_type ) {
 if ( $enable_ambient_animation && 'ripples' === $ambient_animation_type ) {
 	$classes[] = 'nextora-advanced-container--ripples';
 }
+if ( $enable_ambient_animation && 'window-sunbeams' === $ambient_animation_type ) {
+	$classes[]    = 'nextora-advanced-container--window-sunbeams';
+	$style_bits[] = '--nextora-ac-sunbeams-intensity:' . (string) $sunbeams_intensity;
+	$style_bits[] = '--nextora-ac-sunbeams-speed:' . (string) $sunbeams_speed;
+	if ( '' !== $sunbeams_color ) {
+		$style_bits[] = '--nextora-ac-sunbeams-color:' . $sunbeams_color;
+		$style_bits[] = '--nextora-ac-sunbeams-warm:' . $sunbeams_color;
+	}
+}
 
 $wrapper_args = array(
 	'class' => implode( ' ', $classes ),
@@ -602,6 +619,18 @@ if ( $enable_ambient_animation && 'ripples' === $ambient_animation_type ) {
 			'perturbance' => $ripples_perturbance,
 			'resolution'  => $ripples_resolution,
 			'interactive' => true,
+		),
+	);
+}
+if ( $enable_ambient_animation && 'window-sunbeams' === $ambient_animation_type ) {
+	$wrapper_args['data-nextora-ac-window-sunbeams'] = (string) wp_json_encode(
+		array(
+			'origin'    => $sunbeams_origin,
+			'color'     => $sunbeams_color,
+			'speed'     => $sunbeams_speed,
+			'intensity' => $sunbeams_intensity,
+			'dustMotes' => $sunbeams_dust_motes,
+			'moteCount' => $sunbeams_mote_count,
 		),
 	);
 }
@@ -682,6 +711,23 @@ if ( $use_hover_reveal ) {
 			class="<?php echo esc_attr( 'nextora-advanced-container__overlay nextora-advanced-container__overlay--' . $overlay_style ); ?>"
 			aria-hidden="true"
 		></div>
+	<?php endif; ?>
+
+	<?php if ( $enable_ambient_animation && 'window-sunbeams' === $ambient_animation_type ) : ?>
+		<div
+			class="<?php echo esc_attr( 'nextora-advanced-container__window-sunbeams nextora-advanced-container__window-sunbeams--' . $sunbeams_origin ); ?>"
+			aria-hidden="true"
+		>
+			<div class="nextora-advanced-container__sunbeams-glow"></div>
+			<?php if ( $sunbeams_dappled_shade ) : ?>
+				<div class="nextora-advanced-container__sunbeams-shade"></div>
+			<?php endif; ?>
+			<div class="nextora-advanced-container__sunbeams-wrap">
+				<div class="nextora-advanced-container__sunbeams-ray nextora-advanced-container__sunbeams-ray--1"></div>
+				<div class="nextora-advanced-container__sunbeams-ray nextora-advanced-container__sunbeams-ray--2"></div>
+				<div class="nextora-advanced-container__sunbeams-ray nextora-advanced-container__sunbeams-ray--3"></div>
+			</div>
+		</div>
 	<?php endif; ?>
 
 	<?php if ( $enable_ambient_animation && 'ambient-icons' === $ambient_animation_type && count( $ambient_icons_raw ) > 0 ) : ?>

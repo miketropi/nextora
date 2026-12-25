@@ -72,6 +72,9 @@ function scheduleRevealFallback(section: HTMLElement, targets: HTMLElement[]): v
 		if (section.classList.contains('nextora-testimonial-carousel--reveal-ready')) {
 			return;
 		}
+		if (!isRevealStartPassed(section)) {
+			return;
+		}
 		gsap.killTweensOf(targets);
 		clearRevealStyles(targets);
 		setRevealReady(section);

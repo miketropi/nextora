@@ -107,9 +107,16 @@ type Attributes = {
   ripplesDropRadius: number;
   ripplesPerturbance: number;
   ripplesResolution: number;
+  sunbeamsOrigin: string;
+  sunbeamsColor: string;
+  sunbeamsIntensity: number;
+  sunbeamsSpeed: number;
+  sunbeamsDustMotes: boolean;
+  sunbeamsMoteCount: number;
+  sunbeamsDappledShade: boolean;
 };
 
-type ColorAttributeKey = 'sectionBackgroundColor' | 'overlayColor' | 'lightRaysColor';
+type ColorAttributeKey = 'sectionBackgroundColor' | 'overlayColor' | 'lightRaysColor' | 'sunbeamsColor';
 
 function MediaActionButtons({
   hasMedia,
@@ -219,6 +226,13 @@ export default function Edit({ attributes, setAttributes }: BlockEditProps<Attri
     ripplesDropRadius,
     ripplesPerturbance,
     ripplesResolution,
+    sunbeamsOrigin = 'top-left',
+    sunbeamsColor = '',
+    sunbeamsIntensity = 1,
+    sunbeamsSpeed = 1,
+    sunbeamsDustMotes = true,
+    sunbeamsMoteCount = 34,
+    sunbeamsDappledShade = true,
   } = attributes;
 
   const colorPalette = useThemeColorPalette();
@@ -408,6 +422,7 @@ export default function Edit({ attributes, setAttributes }: BlockEditProps<Attri
       hasHoverReveal && normalizedSectionFill === 'gradient' ? 'nextora-advanced-container--hover-reveal-gradient' : '',
       enableAmbientAnimation && ambientAnimationType === 'ambient-icons' ? 'nextora-advanced-container--ambient-icons' : '',
       enableAmbientAnimation && ambientAnimationType === 'ripples' ? 'nextora-advanced-container--ripples' : '',
+      enableAmbientAnimation && ambientAnimationType === 'window-sunbeams' ? 'nextora-advanced-container--window-sunbeams' : '',
       showOverlay && overlayModifier === 'diagonal' ? 'nextora-advanced-container--overlay-diagonal' : '',
       bgAnimationClass,
     ]
@@ -432,6 +447,18 @@ export default function Edit({ attributes, setAttributes }: BlockEditProps<Attri
         ? {
             '--nextora-ac-ambient-icon-size': `${ambientIconSize}px`,
             '--nextora-ac-ambient-icon-stroke-width': String(ambientIconStrokeWidth),
+          }
+        : {}),
+      ...(enableAmbientAnimation && ambientAnimationType === 'window-sunbeams'
+        ? {
+            '--nextora-ac-sunbeams-intensity': String(sunbeamsIntensity),
+            '--nextora-ac-sunbeams-speed': String(sunbeamsSpeed),
+            ...(sunbeamsColor
+              ? {
+                  '--nextora-ac-sunbeams-color': storedColorToCss(sunbeamsColor),
+                  '--nextora-ac-sunbeams-warm': storedColorToCss(sunbeamsColor),
+                }
+              : {}),
           }
         : {}),
     } as CSSProperties,
@@ -825,12 +852,12 @@ export default function Edit({ attributes, setAttributes }: BlockEditProps<Attri
           ) : null}
         </PanelBody>
 
-        <PanelBody title={inspectorTitle(__('Decorative Effects', 'nextora'), !enableAmbientAnimation ? __('Off', 'nextora') : ambientAnimationType === 'light-rays' ? __('Light rays', 'nextora') : ambientAnimationType === 'ripples' ? __('Ripples', 'nextora') : __('Ambient icons', 'nextora'))} initialOpen={false}>
+        <PanelBody title={inspectorTitle(__('Decorative Effects', 'nextora'), !enableAmbientAnimation ? __('Off', 'nextora') : ambientAnimationType === 'light-rays' ? __('Light rays', 'nextora') : ambientAnimationType === 'ripples' ? __('Ripples', 'nextora') : ambientAnimationType === 'window-sunbeams' ? __('Window sunbeams', 'nextora') : __('Ambient icons', 'nextora'))} initialOpen={false}>
           <ToggleControl
               label={__('Enable decorative effects', 'nextora')}
             checked={enableAmbientAnimation}
             help={__(
-              'Choose floating icons, light rays, or water ripples for the section background.',
+              'Choose floating icons, light rays, water ripples, or window sunbeams for the section background.',
               'nextora',
             )}
             onChange={(value) => setAttributes({ enableAmbientAnimation: value })}
@@ -852,6 +879,10 @@ export default function Edit({ attributes, setAttributes }: BlockEditProps<Attri
                   {
                     label: __('Ripples', 'nextora'),
                     value: 'ripples' as string,
+                  },
+                  {
+                    label: __('Window Sunbeams', 'nextora'),
+                    value: 'window-sunbeams' as string,
                   },
                 ]}
                 onChange={(value) => setAttributes({ ambientAnimationType: value || 'ambient-icons' })}
@@ -1028,6 +1059,66 @@ export default function Edit({ attributes, setAttributes }: BlockEditProps<Attri
                   />
                 </>
               ) : null}
+              {ambientAnimationType === 'window-sunbeams' ? (
+                <>
+                  <SelectControl
+                    label={__('Light direction', 'nextora')}
+                    value={sunbeamsOrigin as unknown as string}
+                    options={[
+                      { label: __('Top left', 'nextora'), value: 'top-left' as string },
+                      { label: __('Top right', 'nextora'), value: 'top-right' as string },
+                      { label: __('Top center', 'nextora'), value: 'top-center' as string },
+                    ]}
+                    onChange={(v) => setAttributes({ sunbeamsOrigin: v || 'top-left' })}
+                  />
+                  <OverlayColorField
+                    label={__('Sunlight color', 'nextora')}
+                    value={sunbeamsColor}
+                    colors={colorPalette}
+                    lookupPalette={lookupPalette}
+                    onChange={(value) => setThemeColor('sunbeamsColor', value)}
+                    help={__('Empty = warm morning sunlight.', 'nextora')}
+                  />
+                  <RangeControl
+                    label={__('Intensity', 'nextora')}
+                    value={sunbeamsIntensity}
+                    min={0.3}
+                    max={1.5}
+                    step={0.05}
+                    onChange={(value) => setAttributes({ sunbeamsIntensity: value ?? 1 })}
+                  />
+                  <RangeControl
+                    label={__('Motion speed', 'nextora')}
+                    value={sunbeamsSpeed}
+                    min={0.4}
+                    max={2}
+                    step={0.1}
+                    onChange={(value) => setAttributes({ sunbeamsSpeed: value ?? 1 })}
+                  />
+                  <ToggleControl
+                    label={__('Floating dust motes', 'nextora')}
+                    help={__('Subtle sunlit particles drifting softly across the rays.', 'nextora')}
+                    checked={sunbeamsDustMotes}
+                    onChange={(value) => setAttributes({ sunbeamsDustMotes: value })}
+                  />
+                  {sunbeamsDustMotes ? (
+                    <RangeControl
+                      label={__('Mote density', 'nextora')}
+                      value={sunbeamsMoteCount}
+                      min={10}
+                      max={80}
+                      step={2}
+                      onChange={(value) => setAttributes({ sunbeamsMoteCount: value ?? 34 })}
+                    />
+                  ) : null}
+                  <ToggleControl
+                    label={__('Dappled shade', 'nextora')}
+                    help={__('Soft leaf shadow gently swaying near the top edge.', 'nextora')}
+                    checked={sunbeamsDappledShade}
+                    onChange={(value) => setAttributes({ sunbeamsDappledShade: value })}
+                  />
+                </>
+              ) : null}
             </>
           ) : null}
         </PanelBody>
@@ -1136,6 +1227,20 @@ export default function Edit({ attributes, setAttributes }: BlockEditProps<Attri
               />
             );
           })()
+        ) : null}
+        {enableAmbientAnimation && ambientAnimationType === 'window-sunbeams' ? (
+          <div
+            className={`nextora-advanced-container__window-sunbeams nextora-advanced-container__window-sunbeams--${sunbeamsOrigin === 'top-right' || sunbeamsOrigin === 'top-center' ? sunbeamsOrigin : 'top-left'}`}
+            aria-hidden="true"
+          >
+            <div className="nextora-advanced-container__sunbeams-glow" />
+            {sunbeamsDappledShade ? <div className="nextora-advanced-container__sunbeams-shade" /> : null}
+            <div className="nextora-advanced-container__sunbeams-wrap">
+              <div className="nextora-advanced-container__sunbeams-ray nextora-advanced-container__sunbeams-ray--1" />
+              <div className="nextora-advanced-container__sunbeams-ray nextora-advanced-container__sunbeams-ray--2" />
+              <div className="nextora-advanced-container__sunbeams-ray nextora-advanced-container__sunbeams-ray--3" />
+            </div>
+          </div>
         ) : null}
         <div className="nextora-advanced-container__inner">
           <InnerBlocks template={[['core/group', {}, []]]} />

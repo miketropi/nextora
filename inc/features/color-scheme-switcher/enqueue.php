@@ -51,6 +51,114 @@ add_action(
 	20,
 );
 
+/**
+ * Build a minimal initial payload for inline output so full preset catalogs
+ * are only fetched on demand when opening Appearance or restoring a custom choice.
+ *
+ * @param array<string, mixed> $payload Full switcher payload.
+ *
+ * @return array<string, mixed>
+ */
+function nextora_get_minimal_switcher_payload( array $payload ): array {
+	$themes        = is_array( $payload['themes'] ?? null ) ? $payload['themes'] : array();
+	$color_presets = is_array( $payload['colorPresets'] ?? null ) ? $payload['colorPresets'] : array();
+	$font_presets  = is_array( $payload['fontPresets'] ?? null ) ? $payload['fontPresets'] : array();
+	$fonts         = is_array( $payload['fonts'] ?? null ) ? $payload['fonts'] : array();
+	$config        = is_array( $payload['config'] ?? null ) ? $payload['config'] : array();
+	$initial       = is_array( $config['initial'] ?? null ) ? $config['initial'] : array();
+
+	$keep_theme_slugs = array_filter(
+		array_unique(
+			array(
+				is_string( $payload['currentPageTheme'] ?? null ) ? $payload['currentPageTheme'] : '',
+				is_string( $payload['resetPageTheme'] ?? null ) ? $payload['resetPageTheme'] : '',
+				is_string( $initial['theme'] ?? null ) ? $initial['theme'] : '',
+			),
+		),
+	);
+
+	$minimal_themes = array();
+	foreach ( $keep_theme_slugs as $slug ) {
+		if ( isset( $themes[ $slug ] ) ) {
+			$minimal_themes[ $slug ] = $themes[ $slug ];
+		}
+	}
+
+	$minimal_colors = array();
+	$initial_color  = is_string( $initial['color'] ?? null ) ? $initial['color'] : '';
+	if ( '' !== $initial_color && isset( $color_presets[ $initial_color ] ) ) {
+		$minimal_colors[ $initial_color ] = $color_presets[ $initial_color ];
+	}
+
+	$minimal_font_presets = array();
+	$minimal_fonts        = array();
+	$initial_font         = is_string( $initial['font'] ?? null ) ? $initial['font'] : '';
+	if ( '' !== $initial_font && isset( $font_presets[ $initial_font ] ) ) {
+		$preset                                = $font_presets[ $initial_font ];
+		$minimal_font_presets[ $initial_font ] = $preset;
+		foreach ( array( 'body', 'heading' ) as $role_key ) {
+			$font_slug = is_string( $preset[ $role_key ] ?? null ) ? $preset[ $role_key ] : '';
+			if ( '' !== $font_slug && isset( $fonts[ $font_slug ] ) ) {
+				$minimal_fonts[ $font_slug ] = $fonts[ $font_slug ];
+			}
+		}
+	}
+
+	return array(
+		'colorPresets'      => $minimal_colors,
+		'fontPresets'       => $minimal_font_presets,
+		'themes'            => $minimal_themes,
+		'fonts'             => $minimal_fonts,
+		'currentPageTheme'  => $payload['currentPageTheme'] ?? null,
+		'isDirectPageTheme' => (bool) ( $payload['isDirectPageTheme'] ?? false ),
+		'resetPageTheme'    => $payload['resetPageTheme'] ?? null,
+		'config'            => $config,
+		'fontBaseline'      => nextora_get_font_switch_defaults()['roles'],
+		'optionsEndpoint'   => add_query_arg(
+			'ver',
+			substr(
+				md5( (string) wp_json_encode( array( $payload['themes'] ?? array(), $payload['colorPresets'] ?? array(), $payload['fontPresets'] ?? array() ) ) ),
+				0,
+				12,
+			),
+			rest_url( 'nextora/v1/scheme-options' ),
+		),
+	);
+}
+
+add_action(
+	'rest_api_init',
+	static function (): void {
+		register_rest_route(
+			'nextora/v1',
+			'/scheme-options',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'permission_callback' => '__return_true',
+				'callback'            => static function (): WP_REST_Response {
+					$payload                 = nextora_get_switcher_payload();
+					$payload['fontBaseline'] = nextora_get_font_switch_defaults()['roles'];
+
+					$response = new WP_REST_Response(
+						array(
+							'colorPresets' => $payload['colorPresets'],
+							'fontPresets'  => $payload['fontPresets'],
+							'themes'       => $payload['themes'],
+							'fonts'        => $payload['fonts'],
+							'config'       => $payload['config'],
+							'fontBaseline' => $payload['fontBaseline'],
+						),
+						200,
+					);
+					$response->header( 'Cache-Control', 'public, max-age=3600' );
+
+					return $response;
+				},
+			),
+		);
+	},
+);
+
 add_action(
 	'wp_enqueue_scripts',
 	static function (): void {
@@ -71,10 +179,10 @@ add_action(
 			array( 'strategy' => 'defer', 'in_footer' => true ),
 		);
 
-		$payload['fontBaseline'] = nextora_get_font_switch_defaults()['roles'];
+		$minimal_payload = nextora_get_minimal_switcher_payload( $payload );
 		wp_add_inline_script(
 			'nextora-scheme-switcher',
-			'window.NEXTORA_THEME_OPTIONS = ' . wp_json_encode( $payload ) . ';',
+			'window.NEXTORA_THEME_OPTIONS = ' . wp_json_encode( $minimal_payload ) . ';',
 			'before',
 		);
 	},

@@ -429,10 +429,11 @@ function nextora_chart_adjust_hue( string $hex, float $hue_shift ): string {
 // --- Enqueue view script ---
 $view_path    = __DIR__ . '/view.js';
 $view_version = file_exists( $view_path ) ? (string) filemtime( $view_path ) : '1.0.0';
+$view_deps    = wp_script_is( 'nextora-vendor-gsap', 'registered' ) ? array( 'nextora-vendor-gsap' ) : array();
 wp_enqueue_script(
 	'nextora-chart-view',
 	get_theme_file_uri( 'blocks/chart/view.js' ),
-	array(),
+	$view_deps,
 	$view_version,
 	true,
 );

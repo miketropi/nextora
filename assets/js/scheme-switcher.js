@@ -19,6 +19,9 @@
 	var CONFIG = OPTIONS.config || {};
 	var INITIAL = CONFIG.initial || {};
 	var SECTIONS = CONFIG.sections || {};
+	var OPTIONS_ENDPOINT = typeof OPTIONS.optionsEndpoint === 'string' ? OPTIONS.optionsEndpoint : '';
+	var fullOptionsLoaded = ! OPTIONS_ENDPOINT;
+	var fullOptionsPromise = null;
 
 	var STORAGE_KEY = 'nextora-scheme-preferences';
 	var LEGACY_STORAGE_KEY = 'nextora-color-scheme';
@@ -49,6 +52,7 @@
 	var fontStatus = switcher.querySelector( '[data-scheme-font-status]' );
 	var fontFallbackStyle = document.getElementById( 'nextora-scheme-font-fallbacks' );
 	var buttonOverrideStyle = null;
+	var uiBuilt = false;
 
 	var state = {
 		theme: null,
@@ -82,12 +86,15 @@
 	}
 
 	function refreshInvalidFontFallbacks() {
-		clearInvalidFontFallbacks();
-
 		if ( ! state.theme || ! THEMES[ state.theme ] || ! Array.isArray( THEMES[ state.theme ].fontSlugs ) ) {
+			clearInvalidFontFallbacks();
 			notifySchemeChange();
 			return;
 		}
+
+		document.querySelectorAll( '[data-nextora-invalid-fonts]' ).forEach( function ( element ) {
+			element.removeAttribute( 'data-nextora-invalid-fonts' );
+		} );
 
 		if ( ! fontFallbackStyle ) {
 			fontFallbackStyle = document.createElement( 'style' );
@@ -153,7 +160,10 @@
 			);
 		} );
 
-		fontFallbackStyle.textContent = rules.join( '\n' );
+		var nextCss = rules.join( '\n' );
+		if ( fontFallbackStyle.textContent !== nextCss ) {
+			fontFallbackStyle.textContent = nextCss;
+		}
 		notifySchemeChange();
 	}
 
@@ -161,15 +171,92 @@
 	 * Color application
 	 * ------------------------------------------------------------------ */
 
-	function clearColorOverrides() {
+	var allColorPropKeys = [];
+
+	function rebuildColorPropKeys() {
+		var keys = {};
 		Object.keys( COLOR_PRESETS ).forEach( function ( slug ) {
+			Object.keys( COLOR_PRESETS[ slug ].gradients || {} ).forEach( function ( gradientSlug ) {
+				GRADIENT_PRESETS[ gradientSlug ] = COLOR_PRESETS[ slug ].gradients[ gradientSlug ];
+			} );
 			Object.keys( COLOR_PRESETS[ slug ].colors || {} ).forEach( function ( colorSlug ) {
-				root.style.removeProperty( '--wp--preset--color--' + colorSlug );
+				keys[ '--wp--preset--color--' + colorSlug ] = true;
+			} );
+		} );
+		Object.keys( THEMES ).forEach( function ( slug ) {
+			Object.keys( THEMES[ slug ].colors || {} ).forEach( function ( colorSlug ) {
+				keys[ '--wp--preset--color--' + colorSlug ] = true;
+			} );
+			Object.keys( THEMES[ slug ].gradients || {} ).forEach( function ( gradientSlug ) {
+				GRADIENT_PRESETS[ gradientSlug ] = THEMES[ slug ].gradients[ gradientSlug ];
 			} );
 		} );
 		Object.keys( GRADIENT_PRESETS ).forEach( function ( gradientSlug ) {
-			root.style.removeProperty( '--wp--preset--gradient--' + gradientSlug );
+			keys[ '--wp--preset--gradient--' + gradientSlug ] = true;
 		} );
+		allColorPropKeys = Object.keys( keys );
+	}
+
+	rebuildColorPropKeys();
+
+	function mergeFullOptions( full ) {
+		if ( ! full || typeof full !== 'object' ) {
+			return;
+		}
+		if ( full.colorPresets && typeof full.colorPresets === 'object' ) {
+			COLOR_PRESETS = Object.assign( {}, full.colorPresets );
+		}
+		if ( full.fontPresets && typeof full.fontPresets === 'object' ) {
+			FONT_PRESETS = Object.assign( {}, full.fontPresets );
+		}
+		if ( full.themes && typeof full.themes === 'object' ) {
+			THEMES = Object.assign( {}, full.themes );
+		}
+		if ( full.fonts && typeof full.fonts === 'object' ) {
+			FONTS = Object.assign( {}, FONTS, full.fonts );
+		}
+		if ( full.config && typeof full.config === 'object' ) {
+			CONFIG = full.config;
+			INITIAL = CONFIG.initial || {};
+			SECTIONS = CONFIG.sections || {};
+		}
+		if ( full.fontBaseline && typeof full.fontBaseline === 'object' ) {
+			OPTIONS.fontBaseline = full.fontBaseline;
+		}
+		rebuildColorPropKeys();
+	}
+
+	function ensureFullOptions() {
+		if ( fullOptionsLoaded || ! OPTIONS_ENDPOINT ) {
+			return Promise.resolve();
+		}
+		if ( fullOptionsPromise ) {
+			return fullOptionsPromise;
+		}
+		fullOptionsPromise = fetch( OPTIONS_ENDPOINT, { credentials: 'same-origin' } )
+			.then( function ( response ) {
+				if ( ! response.ok ) {
+					throw new Error( 'Failed to load appearance options.' );
+				}
+				return response.json();
+			} )
+			.then( function ( data ) {
+				mergeFullOptions( data );
+				fullOptionsLoaded = true;
+			} )
+			.catch( function () {
+				fullOptionsPromise = null;
+			} );
+		return fullOptionsPromise;
+	}
+
+	function clearColorOverrides() {
+		for ( var i = 0; i < allColorPropKeys.length; i += 1 ) {
+			var prop = allColorPropKeys[ i ];
+			if ( root.style.getPropertyValue( prop ) ) {
+				root.style.removeProperty( prop );
+			}
+		}
 	}
 
 	function applyColor( slug ) {
@@ -603,42 +690,64 @@
 			font: null,
 		};
 
-		// The reset baseline comes from the page or the last designated demo.
+		var savedDemo = null;
 		try {
-			var savedDemo = localStorage.getItem( DEMO_STORAGE_KEY );
-			var pageDefault = OPTIONS.resetPageTheme || savedDemo;
-			resetThemeSlug = THEMES[ pageDefault ] ? pageDefault : null;
-			if ( OPTIONS.resetPageTheme ) {
-				localStorage.setItem( DEMO_STORAGE_KEY, OPTIONS.resetPageTheme );
-			}
+			savedDemo = localStorage.getItem( DEMO_STORAGE_KEY );
 		} catch ( error ) {
-			resetThemeSlug = OPTIONS.resetPageTheme || null;
+			savedDemo = null;
 		}
 
-		if ( selected.theme ) {
-			applyTheme( selected.theme );
-		}
-		if ( urlColor && COLOR_PRESETS[ urlColor ] ) {
-			applyColor( urlColor );
-		} else if ( ! selected.theme ) {
-			var color = hasSavedChoice ? prefs.color : INITIAL.color;
-			if ( color && COLOR_PRESETS[ color ] ) {
-				applyColor( color );
+		var desiredColor = urlColor || ( ! selected.theme ? ( hasSavedChoice ? prefs.color : INITIAL.color ) : null );
+		var needsFullOptions = Boolean(
+			( selected.theme && ! THEMES[ selected.theme ] ) ||
+			( desiredColor && ! COLOR_PRESETS[ desiredColor ] ) ||
+			( selected.font && ! FONT_PRESETS[ selected.font ] ) ||
+			( savedDemo && ! OPTIONS.resetPageTheme && ! THEMES[ savedDemo ] )
+		);
+
+		var applyBootstrap = function () {
+			// The reset baseline comes from the page or the last designated demo.
+			try {
+				var pageDefault = OPTIONS.resetPageTheme || savedDemo;
+				resetThemeSlug = THEMES[ pageDefault ] ? pageDefault : null;
+				if ( OPTIONS.resetPageTheme ) {
+					localStorage.setItem( DEMO_STORAGE_KEY, OPTIONS.resetPageTheme );
+				}
+			} catch ( error ) {
+				resetThemeSlug = OPTIONS.resetPageTheme || null;
 			}
-		}
-		if ( selected.font ) {
-			applyFont( selected.font );
-		}
-		// Visiting another demo must not overwrite a manual font preference.
-		if ( selected.theme || selected.font || ( urlColor && COLOR_PRESETS[ urlColor ] ) ) {
-			if ( ! prefs.font || selected.font ) {
-				save();
-			} else {
-				saveThemeCookie();
+
+			if ( selected.theme ) {
+				applyTheme( selected.theme );
 			}
+			if ( urlColor && COLOR_PRESETS[ urlColor ] ) {
+				applyColor( urlColor );
+			} else if ( ! selected.theme ) {
+				var color = hasSavedChoice ? prefs.color : INITIAL.color;
+				if ( color && COLOR_PRESETS[ color ] ) {
+					applyColor( color );
+				}
+			}
+			if ( selected.font ) {
+				applyFont( selected.font );
+			}
+			// Visiting another demo must not overwrite a manual font preference.
+			if ( selected.theme || selected.font || ( urlColor && COLOR_PRESETS[ urlColor ] ) ) {
+				if ( ! prefs.font || selected.font ) {
+					save();
+				} else {
+					saveThemeCookie();
+				}
+			}
+			refreshInvalidFontFallbacks();
+			updateUI();
+		};
+
+		if ( needsFullOptions ) {
+			ensureFullOptions().then( applyBootstrap );
+		} else {
+			applyBootstrap();
 		}
-		refreshInvalidFontFallbacks();
-		updateUI();
 	}
 
 	/* ------------------------------------------------------------------
@@ -793,7 +902,20 @@
 		}
 	}
 
+	function ensureUiBuilt() {
+		if ( uiBuilt ) {
+			return;
+		}
+		uiBuilt = true;
+		buildUI();
+		applySectionVisibility();
+		updateUI();
+	}
+
 	function updateUI() {
+		if ( ! uiBuilt ) {
+			return;
+		}
 		themeList.querySelectorAll( '[data-scheme-theme]' ).forEach( function ( el ) {
 			var slug = el.dataset.schemeTheme;
 			var active = slug === 'default' ? ! state.theme : slug === state.theme;
@@ -826,16 +948,25 @@
 	}
 
 	function openPopover() {
-		popover.classList.add( 'is-open' );
-		popover.setAttribute( 'aria-hidden', 'false' );
-		trigger.setAttribute( 'aria-expanded', 'true' );
-		if ( backdrop ) {
-			backdrop.classList.add( 'is-active' );
-		}
+		var show = function () {
+			ensureUiBuilt();
+			popover.classList.add( 'is-open' );
+			popover.setAttribute( 'aria-hidden', 'false' );
+			trigger.setAttribute( 'aria-expanded', 'true' );
+			if ( backdrop ) {
+				backdrop.classList.add( 'is-active' );
+			}
 
-		var focusable = getFocusable();
-		if ( focusable.length ) {
-			focusable[ 0 ].focus();
+			var focusable = getFocusable();
+			if ( focusable.length ) {
+				focusable[ 0 ].focus();
+			}
+		};
+
+		if ( fullOptionsLoaded ) {
+			show();
+		} else {
+			ensureFullOptions().then( show );
 		}
 	}
 
@@ -949,12 +1080,11 @@
 	}
 
 	/* ------------------------------------------------------------------
-	 * Wire up
+	 * Wire up (popover options are lazily constructed on first open)
 	 * ------------------------------------------------------------------ */
 
-	buildUI();
-	applySectionVisibility();
-
+	trigger.addEventListener( 'pointerenter', ensureFullOptions, { passive: true } );
+	trigger.addEventListener( 'focus', ensureFullOptions, { passive: true } );
 	trigger.addEventListener( 'click', function ( e ) {
 		e.stopPropagation();
 		togglePopover();

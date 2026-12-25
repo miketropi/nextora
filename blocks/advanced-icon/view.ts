@@ -166,7 +166,59 @@ function initIconAnimation( root: HTMLElement ): void {
 }
 
 function initAll(): void {
-	document.querySelectorAll< HTMLElement >( BLOCK_SELECTOR ).forEach( initReveal );
+	const roots = Array.from( document.querySelectorAll< HTMLElement >( BLOCK_SELECTOR ) );
+	const reduced = prefersReducedMotion();
+	const pendingMap = new WeakMap< Element, gsap.core.Tween >();
+	let revealObserver: IntersectionObserver | null = null;
+	if ( typeof IntersectionObserver !== 'undefined' ) {
+		revealObserver = new IntersectionObserver(
+			( entries ) => {
+				for ( const entry of entries ) {
+					if ( ! entry.isIntersecting && entry.boundingClientRect.top > ( entry.rootBounds?.bottom ?? window.innerHeight ) ) {
+						continue;
+					}
+					const tween = pendingMap.get( entry.target );
+					if ( tween ) {
+						pendingMap.delete( entry.target );
+						revealObserver?.unobserve( entry.target );
+						tween.play();
+					}
+				}
+			},
+			{ rootMargin: '0px 0px -12% 0px', threshold: 0 },
+		);
+	}
+
+	for ( const root of roots ) {
+		if ( root.getAttribute( 'data-nextora-scroll-reveal' ) !== '1' || reduced ) {
+			optOutScrollAnimation( root );
+			continue;
+		}
+		if ( root.getAttribute( BLOCK_INIT_ATTR ) === '1' ) {
+			continue;
+		}
+		root.setAttribute( BLOCK_INIT_ATTR, '1' );
+		root.classList.add( 'nextora-advanced-icon--reveal-pending' );
+		gsap.set( root, { opacity: 0, y: 28 } );
+		const tween = gsap.to( root, {
+			opacity: 1,
+			y: 0,
+			duration: 0.95,
+			ease: 'power3.out',
+			paused: true,
+			onComplete: () => {
+				root.classList.remove( 'nextora-advanced-icon--reveal-pending' );
+				root.classList.add( 'nextora-advanced-icon--reveal-ready' );
+			},
+		} );
+		if ( revealObserver ) {
+			pendingMap.set( root, tween );
+			revealObserver.observe( root );
+		} else {
+			tween.play();
+		}
+	}
+
 	document.querySelectorAll< HTMLElement >( `${ BLOCK_SELECTOR }${ ICON_ANIMATION_SELECTOR }` ).forEach( initIconAnimation );
 }
 

@@ -1,6 +1,12 @@
 /**
  * Hover ink-reveal mask (inspired by MiMo Code hero).
  * A solid or gradient canvas cover is erased along the cursor path to reveal a hidden background image.
+ *
+ * Performance architecture:
+ * - The solid/gradient cover is pre-rendered once per resize into an offscreen buffer
+ *   (zero DOM probes or `getComputedStyle` calls inside the animation loop).
+ * - Organic ink brush stamps are pre-rendered into 4 offscreen sprites and composited
+ *   via `drawImage` at 1x DPR for smooth 60fps hover interaction.
  */
 
 import { paintGradientMask, resolveSectionGradientCss } from './hover-reveal-gradient';
@@ -14,31 +20,39 @@ const R_END = 128;
 const R_VARY = 0.45;
 const LIFETIME = 520;
 const STAMP_STEP = 12;
-const MAX_STAMPS = 160;
+const MAX_STAMPS = 150;
+const BRUSH_VARIANTS = 6;
+const BRUSH_SIZE = 256;
 
 type Stamp = {
   x: number;
   y: number;
   born: number;
-  seed: number;
+  angle: number;
+  variant: number;
   rmax: number;
 };
 
 type HoverRevealState = {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
+  maskBuffer: HTMLCanvasElement;
+  maskCtx: CanvasRenderingContext2D;
   stamps: Stamp[];
   lastX: number | null;
   lastY: number | null;
   running: boolean;
   width: number;
   height: number;
-  dpr: number;
+  rectLeft: number;
+  rectTop: number;
+  rectDirty: boolean;
   maskRgb: string;
   isGradient: boolean;
   gradientCss: string;
   rafId: number;
   onResize: () => void;
+  onScroll: () => void;
   onHoverChange: (event: MediaQueryListEvent) => void;
   onMouseEnter: (event: MouseEvent) => void;
   onMouseMove: (event: MouseEvent) => void;
@@ -46,6 +60,7 @@ type HoverRevealState = {
 };
 
 const stateByRoot = new WeakMap<HTMLElement, HoverRevealState>();
+let sharedBrushSprites: HTMLCanvasElement[] | null = null;
 
 function prefersReducedMotion(): boolean {
   return (
@@ -55,10 +70,98 @@ function prefersReducedMotion(): boolean {
   );
 }
 
+function getBrushSprites(): HTMLCanvasElement[] {
+  if (sharedBrushSprites) {
+    return sharedBrushSprites;
+  }
+
+  const sprites: HTMLCanvasElement[] = [];
+  const half = BRUSH_SIZE / 2;
+  const maxR = half;
+  const segments = 32;
+
+  for (let v = 0; v < BRUSH_VARIANTS; v += 1) {
+    const sprite = document.createElement('canvas');
+    sprite.width = BRUSH_SIZE;
+    sprite.height = BRUSH_SIZE;
+    const sctx = sprite.getContext('2d');
+    if (sctx) {
+      const seed = (v / BRUSH_VARIANTS) * Math.PI * 2 + 0.7;
+      const gradient = sctx.createRadialGradient(half, half, maxR * 0.25, half, half, maxR);
+      gradient.addColorStop(0, 'rgba(0, 0, 0, 0.95)');
+      gradient.addColorStop(0.55, 'rgba(0, 0, 0, 0.88)');
+      gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      sctx.fillStyle = gradient;
+      sctx.beginPath();
+
+      for (let i = 0; i <= segments; i += 1) {
+        const angle = (i / segments) * Math.PI * 2;
+        const wobble =
+          0.78 +
+          0.14 * Math.sin(angle * 3 + seed) +
+          0.08 * Math.sin(angle * 7 + seed * 2.1) +
+          0.05 * Math.sin(angle * 13 + seed * 0.7);
+        const radius = maxR * wobble;
+        const px = half + Math.cos(angle) * radius;
+        const py = half + Math.sin(angle) * radius;
+        if (i === 0) {
+          sctx.moveTo(px, py);
+        } else {
+          sctx.lineTo(px, py);
+        }
+      }
+
+      sctx.closePath();
+      sctx.fill();
+    }
+    sprites.push(sprite);
+  }
+
+  sharedBrushSprites = sprites;
+  return sprites;
+}
+
+let colorParserCtx: CanvasRenderingContext2D | null | undefined;
+
+function parseCssColorFast(color: string): string | null {
+  const trimmed = color.trim();
+  if (!trimmed || trimmed.includes('var(')) {
+    return null;
+  }
+  if (colorParserCtx === undefined) {
+    const c = document.createElement('canvas');
+    c.width = 1;
+    c.height = 1;
+    colorParserCtx = c.getContext('2d');
+  }
+  if (!colorParserCtx) {
+    return null;
+  }
+  colorParserCtx.fillStyle = '#010203';
+  colorParserCtx.fillStyle = trimmed;
+  const parsed = colorParserCtx.fillStyle;
+  if (typeof parsed !== 'string') {
+    return null;
+  }
+  if (parsed.startsWith('#') && parsed.length === 7) {
+    const r = parseInt(parsed.slice(1, 3), 16);
+    const g = parseInt(parsed.slice(3, 5), 16);
+    const b = parseInt(parsed.slice(5, 7), 16);
+    return `${r}, ${g}, ${b}`;
+  }
+  const m = parsed.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  return m ? `${m[1]}, ${m[2]}, ${m[3]}` : null;
+}
+
 function maskRgbFromRoot(root: HTMLElement): string {
   const raw = getComputedStyle(root).getPropertyValue(MASK_VAR).trim();
   if (!raw) {
     return '251, 247, 240';
+  }
+
+  const fast = parseCssColorFast(raw);
+  if (fast) {
+    return fast;
   }
 
   const probe = document.createElement('span');
@@ -75,53 +178,30 @@ function maskRgbFromRoot(root: HTMLElement): string {
   return `${match[1]}, ${match[2]}, ${match[3]}`;
 }
 
-function paintMask(state: HoverRevealState): void {
-  const { ctx, width, height, maskRgb, isGradient, gradientCss } = state;
-  ctx.globalCompositeOperation = 'source-over';
-
-  if (isGradient && gradientCss && paintGradientMask(ctx, width, height, gradientCss)) {
+function renderStaticMaskBuffer(state: HoverRevealState): void {
+  const { maskCtx, width, height, maskRgb, isGradient, gradientCss } = state;
+  if (width <= 0 || height <= 0) {
     return;
   }
 
-  ctx.fillStyle = `rgb(${maskRgb})`;
-  ctx.fillRect(0, 0, width, height);
-}
+  maskCtx.globalCompositeOperation = 'source-over';
+  maskCtx.clearRect(0, 0, width, height);
 
-function carveInk(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  r: number,
-  alpha: number,
-  seed: number,
-): void {
-  const gradient = ctx.createRadialGradient(x, y, r * 0.25, x, y, r);
-  gradient.addColorStop(0, `rgba(0, 0, 0, ${0.95 * alpha})`);
-  gradient.addColorStop(0.55, `rgba(0, 0, 0, ${0.88 * alpha})`);
-  gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = gradient;
-  ctx.beginPath();
-
-  const segments = 32;
-  for (let i = 0; i <= segments; i += 1) {
-    const angle = (i / segments) * Math.PI * 2;
-    const wobble =
-      0.78 +
-      0.14 * Math.sin(angle * 3 + seed) +
-      0.08 * Math.sin(angle * 7 + seed * 2.1) +
-      0.05 * Math.sin(angle * 13 + seed * 0.7);
-    const radius = r * wobble;
-    const px = x + Math.cos(angle) * radius;
-    const py = y + Math.sin(angle) * radius;
-    if (i === 0) {
-      ctx.moveTo(px, py);
-    } else {
-      ctx.lineTo(px, py);
-    }
+  if (isGradient && gradientCss && paintGradientMask(maskCtx, width, height, gradientCss)) {
+    return;
   }
 
-  ctx.closePath();
-  ctx.fill();
+  maskCtx.fillStyle = `rgb(${maskRgb})`;
+  maskCtx.fillRect(0, 0, width, height);
+}
+
+function paintMaskFromBuffer(state: HoverRevealState): void {
+  const { ctx, maskBuffer, width, height } = state;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+  if (maskBuffer.width > 0 && maskBuffer.height > 0) {
+    ctx.drawImage(maskBuffer, 0, 0, width, height);
+  }
 }
 
 function addStamp(state: HoverRevealState, x: number, y: number): void {
@@ -133,7 +213,8 @@ function addStamp(state: HoverRevealState, x: number, y: number): void {
     x,
     y,
     born: performance.now(),
-    seed: Math.random() * Math.PI * 2,
+    angle: Math.random() * Math.PI * 2,
+    variant: Math.floor(Math.random() * BRUSH_VARIANTS),
     rmax: R_END * (1 - R_VARY + Math.random() * R_VARY),
   });
 }
@@ -157,9 +238,10 @@ function stampAlong(state: HoverRevealState, x: number, y: number): void {
 
 function loop(state: HoverRevealState): void {
   const now = performance.now();
-  const { ctx, width, height, stamps } = state;
+  const { ctx, stamps } = state;
+  const sprites = getBrushSprites();
 
-  paintMask(state);
+  paintMaskFromBuffer(state);
 
   ctx.globalCompositeOperation = 'destination-out';
   for (let i = stamps.length - 1; i >= 0; i -= 1) {
@@ -173,8 +255,16 @@ function loop(state: HoverRevealState): void {
     const ease = 1 - (1 - progress) ** 3;
     const radius = R_START + (stamp.rmax - R_START) * ease;
     const alpha = 1 - progress * progress;
-    carveInk(ctx, stamp.x, stamp.y, radius, alpha, stamp.seed);
+    const sprite = sprites[stamp.variant] ?? sprites[0];
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(stamp.x, stamp.y);
+    ctx.rotate(stamp.angle);
+    ctx.drawImage(sprite, -radius, -radius, radius * 2, radius * 2);
+    ctx.restore();
   }
+  ctx.globalAlpha = 1;
 
   if (stamps.length) {
     state.rafId = requestAnimationFrame(() => loop(state));
@@ -191,19 +281,38 @@ function startLoop(state: HoverRevealState): void {
   }
 }
 
+function refreshRect(state: HoverRevealState, root: HTMLElement): void {
+  const rect = root.getBoundingClientRect();
+  state.rectLeft = rect.left;
+  state.rectTop = rect.top;
+  state.rectDirty = false;
+}
+
 function resize(state: HoverRevealState, root: HTMLElement): void {
   const rect = root.getBoundingClientRect();
-  state.width = rect.width;
-  state.height = rect.height;
+  const width = Math.max(1, Math.round(rect.width));
+  const height = Math.max(1, Math.round(rect.height));
+
+  state.width = width;
+  state.height = height;
+  state.rectLeft = rect.left;
+  state.rectTop = rect.top;
+  state.rectDirty = false;
   state.isGradient = root.classList.contains('nextora-advanced-container--hover-reveal-gradient');
   state.gradientCss = state.isGradient ? resolveSectionGradientCss(root) : '';
   state.maskRgb = maskRgbFromRoot(root);
-  state.canvas.width = Math.round(state.width * state.dpr);
-  state.canvas.height = Math.round(state.height * state.dpr);
-  state.canvas.style.width = `${state.width}px`;
-  state.canvas.style.height = `${state.height}px`;
-  state.ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
-  paintMask(state);
+
+  // Soft radial ink mask looks identical at 1x DPR while cutting per-frame fill work by 4x on Retina displays.
+  state.canvas.width = width;
+  state.canvas.height = height;
+  state.canvas.style.width = `${width}px`;
+  state.canvas.style.height = `${height}px`;
+  state.ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+  state.maskBuffer.width = width;
+  state.maskBuffer.height = height;
+  renderStaticMaskBuffer(state);
+  paintMaskFromBuffer(state);
 }
 
 function destroyHoverReveal(root: HTMLElement): void {
@@ -220,6 +329,7 @@ function destroyHoverReveal(root: HTMLElement): void {
   root.removeEventListener('mousemove', state.onMouseMove);
   root.removeEventListener('mouseleave', state.onMouseLeave);
   window.removeEventListener('resize', state.onResize);
+  window.removeEventListener('scroll', state.onScroll);
   window.matchMedia('(any-hover: none)').removeEventListener('change', state.onHoverChange);
   stateByRoot.delete(root);
   root.removeAttribute(INIT_ATTR);
@@ -246,37 +356,50 @@ export function initHoverReveal(root: HTMLElement): void {
     return;
   }
 
+  const maskBuffer = document.createElement('canvas');
+  const maskCtx = maskBuffer.getContext('2d');
+  if (!maskCtx) {
+    return;
+  }
+
   const isGradient = root.classList.contains('nextora-advanced-container--hover-reveal-gradient');
   const anyHoverNoneMql = window.matchMedia('(any-hover: none)');
 
   const state: HoverRevealState = {
     canvas,
     ctx,
+    maskBuffer,
+    maskCtx,
     stamps: [],
     lastX: null,
     lastY: null,
     running: false,
     width: 0,
     height: 0,
-    dpr: Math.min(window.devicePixelRatio || 1, 2),
+    rectLeft: 0,
+    rectTop: 0,
+    rectDirty: true,
     maskRgb: maskRgbFromRoot(root),
     isGradient,
     gradientCss: isGradient ? resolveSectionGradientCss(root) : '',
     rafId: 0,
     onResize: () => resize(state, root),
+    onScroll: () => {
+      state.rectDirty = true;
+    },
     onHoverChange: () => {
       resize(state, root);
     },
     onMouseEnter: (event: MouseEvent) => {
-      const rect = root.getBoundingClientRect();
-      const x = event.clientX - rect.left;
-      const y = event.clientY - rect.top;
-      stampAlong(state, x, y);
+      refreshRect(state, root);
+      stampAlong(state, event.clientX - state.rectLeft, event.clientY - state.rectTop);
       startLoop(state);
     },
     onMouseMove: (event: MouseEvent) => {
-      const rect = root.getBoundingClientRect();
-      stampAlong(state, event.clientX - rect.left, event.clientY - rect.top);
+      if (state.rectDirty) {
+        refreshRect(state, root);
+      }
+      stampAlong(state, event.clientX - state.rectLeft, event.clientY - state.rectTop);
       startLoop(state);
     },
     onMouseLeave: () => {
@@ -292,7 +415,8 @@ export function initHoverReveal(root: HTMLElement): void {
   root.addEventListener('mouseenter', state.onMouseEnter);
   root.addEventListener('mousemove', state.onMouseMove);
   root.addEventListener('mouseleave', state.onMouseLeave);
-  window.addEventListener('resize', state.onResize);
+  window.addEventListener('resize', state.onResize, { passive: true });
+  window.addEventListener('scroll', state.onScroll, { passive: true });
   anyHoverNoneMql.addEventListener('change', state.onHoverChange);
 }
 
@@ -302,14 +426,37 @@ export function destroyAllHoverReveal(): void {
     .forEach((root) => destroyHoverReveal(root));
 }
 
-/** Repaint masks after client-side theme variables change. */
+let schemeRefreshRafId = 0;
+
+/** Repaint masks after client-side theme variables change (coalesced & skipped when unchanged). */
 export function refreshAllHoverReveal(): void {
-  document
-    .querySelectorAll<HTMLElement>(`[${INIT_ATTR}="1"]`)
-    .forEach((root) => {
-      const state = stateByRoot.get(root);
-      if (state) {
-        resize(state, root);
-      }
-    });
+  if (schemeRefreshRafId) {
+    return;
+  }
+  schemeRefreshRafId = window.requestAnimationFrame(() => {
+    schemeRefreshRafId = 0;
+    document
+      .querySelectorAll<HTMLElement>(`[${INIT_ATTR}="1"]`)
+      .forEach((root) => {
+        const state = stateByRoot.get(root);
+        if (!state) {
+          return;
+        }
+        const nextIsGradient = root.classList.contains('nextora-advanced-container--hover-reveal-gradient');
+        const nextGradientCss = nextIsGradient ? resolveSectionGradientCss(root) : '';
+        const nextMaskRgb = maskRgbFromRoot(root);
+        if (
+          nextIsGradient === state.isGradient &&
+          nextGradientCss === state.gradientCss &&
+          nextMaskRgb === state.maskRgb
+        ) {
+          return;
+        }
+        state.isGradient = nextIsGradient;
+        state.gradientCss = nextGradientCss;
+        state.maskRgb = nextMaskRgb;
+        renderStaticMaskBuffer(state);
+        paintMaskFromBuffer(state);
+      });
+  });
 }
