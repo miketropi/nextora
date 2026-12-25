@@ -5,6 +5,7 @@
 @import '../event/changtse-list.css';
 @import '../event/taboche-row.css';
 @import '../event/awakenur-grid.css';
+@import './evergrove.css';
 
 /* Opt-in TEC-only mobile visibility; desktop/tablet follow the Show toggles. */
 @media (max-width: 767px) {

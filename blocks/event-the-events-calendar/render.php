@@ -23,29 +23,21 @@ if ( ! function_exists( 'nextora_event_tec_enqueue_view_script' ) ) {
 			return;
 		}
 
-		$block_type = WP_Block_Type_Registry::get_instance()->get_registered( 'nextora/event-the-events-calendar' );
-		if ( $block_type && ! empty( $block_type->view_script_handles ) && is_array( $block_type->view_script_handles ) ) {
-			foreach ( $block_type->view_script_handles as $handle ) {
-				if ( is_string( $handle ) && '' !== $handle ) {
-					wp_enqueue_script( $handle );
-				}
-			}
+		$handle = generate_block_asset_handle( 'nextora/event-the-events-calendar', 'viewScript' );
+		if ( wp_script_is( $handle, 'registered' ) ) {
+			wp_enqueue_script( $handle );
 			return;
 		}
 
 		$path = (string) get_template_directory() . '/blocks/event-the-events-calendar/view.js';
-		$uri  = (string) get_template_directory_uri() . '/blocks/event-the-events-calendar/view.js';
 		if ( is_readable( $path ) ) {
-			if ( ! wp_script_is( 'nextora-event-tec-view-fallback', 'registered' ) ) {
-				wp_register_script(
-					'nextora-event-tec-view-fallback',
-					$uri,
-					array(),
-					(string) filemtime( $path ),
-					true,
-				);
-			}
-			wp_enqueue_script( 'nextora-event-tec-view-fallback' );
+			wp_enqueue_script(
+				$handle,
+				get_template_directory_uri() . '/blocks/event-the-events-calendar/view.js',
+				array(),
+				(string) filemtime( $path ),
+				array( 'in_footer' => true, 'strategy' => 'defer' ),
+			);
 		}
 	}
 }
@@ -486,9 +478,10 @@ if ( ! function_exists( 'nextora_event_tec_render_image_html' ) ) {
 	}
 }
 
-nextora_event_tec_enqueue_view_script();
-
 $template     = isset( $attributes['template'] ) ? (string) $attributes['template'] : 'default';
+if ( 'template10' !== $template ) {
+	nextora_event_tec_enqueue_view_script();
+}
 $is_havsula   = 'template-havsula' === $template;
 $is_template1 = in_array( $template, array( 'template1', 'template5' ), true );
 $is_template2 = 'template2' === $template || $is_havsula;
@@ -526,6 +519,9 @@ if ( function_exists( 'tribe_get_events' ) ) {
 				'terms'    => is_numeric( $category ) ? (int) $category : $category,
 			),
 		);
+		if ( 'template10' === $template && ! empty( $attributes['evergroveIncludeHidden'] ) ) {
+			$query_args['hide_upcoming'] = false;
+		}
 	}
 
 	if ( 'event_date' === $order_by ) {
@@ -789,6 +785,12 @@ if ( 'template8' === $template ) {
 if ( 'template7' === $template ) {
 	require_once dirname( __DIR__ ) . '/event/taboche-row.php';
 	echo nextora_event_render_taboche_list( $events, $attributes, 'nextora_event_tec_get_color_props', 'nextora_event_tec_resolve_color' );
+	return;
+}
+
+if ( 'template10' === $template ) {
+	require_once __DIR__ . '/evergrove.php';
+	nextora_event_tec_render_evergrove( $events, $attributes );
 	return;
 }
 
