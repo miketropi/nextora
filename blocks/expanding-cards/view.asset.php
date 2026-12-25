@@ -1,4 +1,4 @@
 <?php
 
 declare( strict_types=1 );
-return array( 'dependencies' => array(), 'version' => '1798173436176' );
+return array( 'dependencies' => array(), 'version' => '1798186015266' );

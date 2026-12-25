@@ -1,6 +1,7 @@
 import type { ChangtseOptions } from '../event/changtse-list';
 
 export interface EventTecAttributes extends ChangtseOptions {
+	evergroveIncludeHidden?: boolean;
 	havsulaShowCategories?: boolean;
 	havsulaCategoryColor?: string;
 	havsulaCategoryBackgroundColor?: string;

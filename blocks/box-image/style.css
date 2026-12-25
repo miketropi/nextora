@@ -169,6 +169,51 @@
 }
 
 /* Content body — shared padding for default & template2 */
+.nextora-box-image__card--template7 .nextora-box-image__card-body {
+	padding: var(--wp--preset--spacing--20);
+}
+
+.nextora-box-image__card--template7 .nextora-box-image__season {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: var(--wp--preset--spacing--10);
+	margin-block-end: var(--wp--preset--spacing--10);
+}
+
+.nextora-box-image__card--template7 .nextora-box-image__season-number {
+	font-family: var(--nextora-font-heading, var(--wp--preset--font-family--heading));
+	font-weight: 700;
+	line-height: 1;
+}
+
+.nextora-box-image__card--template7 .nextora-box-image__season-period {
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	opacity: 0.8;
+}
+
+.nextora-box-image__card--template7 .nextora-box-image__title {
+	margin: 0 0 var(--wp--preset--spacing--10);
+	line-height: 1.25;
+	text-transform: none;
+}
+
+.nextora-box-image__card--template7 .nextora-box-image__description {
+	margin: 0;
+	line-height: 1.5;
+}
+
+.nextora-box-image__card--template7 .nextora-box-image__link {
+	margin-block-start: var(--wp--preset--spacing--10);
+	color: var(--nextora-box-image-link-color, var(--wp--preset--color--primary));
+}
+
+.nextora-box-image__card--template7 .nextora-box-image__link:is(:hover, :focus-visible) {
+	color: var(--nextora-box-image-link-hover-color, var(--wp--preset--color--base));
+}
+
 .nextora-box-image__card--template6 {
 	min-height: 0;
 	border: 0;

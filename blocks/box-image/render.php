@@ -322,6 +322,17 @@ if ( ! function_exists( 'nextora_box_image_get_template_defaults' ) ) {
 		if ( 'template6' === $template ) {
 			return array( 'layoutMode' => 'grid', 'gridColumns' => 4, 'imageAspectRatio' => '264/350', 'cardBorderRadius' => 0, 'cardBorderWidth' => 0, 'cardMinHeight' => 0, 'spaceBetween' => 24, 'titleFontSize' => 'medium' );
 		}
+		if ( 'template7' === $template ) {
+			return array(
+				'layoutMode'       => 'slider',
+				'gridColumns'      => 4,
+				'imageAspectRatio' => '7/5',
+				'cardBorderRadius' => 0,
+				'cardBorderWidth'  => 0,
+				'cardMinHeight'    => 0,
+				'spaceBetween'     => 24,
+			);
+		}
 
 		return array(
 			'layoutMode'       => 'slider',
@@ -890,6 +901,8 @@ if ( ! function_exists( 'nextora_box_image_render_card' ) ) {
 			$card_classes[] = 'nextora-box-image__card--template5';
 		} elseif ( 'template6' === $template ) {
 			$card_classes[] = 'nextora-box-image__card--template6';
+		} elseif ( 'template7' === $template ) {
+			$card_classes[] = 'nextora-box-image__card--template7';
 		}
 		if ( $link_wrap ) {
 			$card_classes[] = 'nextora-box-image__card-link';
@@ -1197,7 +1210,17 @@ if ( ! function_exists( 'nextora_box_image_render_card' ) ) {
 			$out .= '<div class="nextora-box-image__card-body">';
 		}
 
-		$out .= '<h4 class="' . esc_attr( implode( ' ', $title_classes ) ) . '"' . $title_style_attr . '>' . esc_html( $title ) . '</h4>';
+		if ( 'template7' === $template ) {
+			$out .= '<div class="nextora-box-image__season">';
+			$out .= '<span class="nextora-box-image__season-number has-large-font-size has-text-color has-primary-color">' . esc_html( sprintf( '%02d', $index + 1 ) ) . '</span>';
+			if ( '' !== $badge ) {
+				$out .= '<span class="nextora-box-image__season-period has-small-font-size has-text-color has-base-color">' . esc_html( $badge ) . '</span>';
+			}
+			$out .= '</div>';
+			$out .= '<h3 class="' . esc_attr( implode( ' ', $title_classes ) ) . '"' . $title_style_attr . '>' . esc_html( $title ) . '</h3>';
+		} else {
+			$out .= '<h4 class="' . esc_attr( implode( ' ', $title_classes ) ) . '"' . $title_style_attr . '>' . esc_html( $title ) . '</h4>';
+		}
 
 		if ( '' !== trim( wp_strip_all_tags( $description ) ) ) {
 			$out .= '<p class="' . esc_attr( implode( ' ', $desc_classes ) ) . '"' . $desc_style_attr . '>' . esc_html( $description ) . '</p>';
@@ -1248,7 +1271,7 @@ if ( ! function_exists( 'nextora_box_image_render_card' ) ) {
 }
 
 $template = isset( $attributes['template'] ) ? (string) $attributes['template'] : 'default';
-if ( ! in_array( $template, array( 'default', 'template1', 'template2', 'template3', 'template4', 'template5', 'template6' ), true ) ) {
+if ( ! in_array( $template, array( 'default', 'template1', 'template2', 'template3', 'template4', 'template5', 'template6', 'template7' ), true ) ) {
 	$template = 'default';
 }
 
@@ -1258,6 +1281,20 @@ $parsed_attrs = isset( $block ) && $block instanceof WP_Block && isset( $block->
 
 $template_defaults = nextora_box_image_get_template_defaults( $template );
 $attributes        = array_merge( $template_defaults, $attributes, $parsed_attrs );
+
+if ( 'template7' === $template ) {
+	foreach ( array(
+		'cardBackgroundColor'  => 'secondary',
+		'cardTitleColor'       => 'base',
+		'cardDescriptionColor' => 'base',
+		'titleFontSize'        => 'medium',
+		'descriptionFontSize'  => 'base',
+	) as $key => $default ) {
+		if ( empty( $attributes[ $key ] ) ) {
+			$attributes[ $key ] = $default;
+		}
+	}
+}
 
 $color_context = array(
 	'template6TitleFontFamily' => isset( $attributes['template6TitleFontFamily'] ) ? (string) $attributes['template6TitleFontFamily'] : '',

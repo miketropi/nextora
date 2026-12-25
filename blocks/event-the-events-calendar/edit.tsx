@@ -174,6 +174,7 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 	}, []);
 	const previewSlides = previewDevice === 'mobile' ? mobileSlides : previewDevice === 'tablet' ? tabletSlides : slidesPerView;
 	const isHavsula = template === 'template-havsula';
+	const isEvergrove = template === 'template10';
 	const isAwakenur = template === 'template8';
 	const isCedarbrook = template === 'cedarbrook';
 	const isStillwater = template === 'stillwater';
@@ -411,6 +412,14 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 						options={categoryOptions}
 						onChange={(val) => setAttributes({ category: val })}
 					/>
+					{isEvergrove && Boolean(category) && (
+						<ToggleControl
+							label={__('Include events hidden from listings', 'nextora')}
+							help={__('Applies only to the selected category in this block.', 'nextora')}
+							checked={Boolean(attributes.evergroveIncludeHidden)}
+							onChange={(value) => setAttributes({ evergroveIncludeHidden: value })}
+						/>
+					)}
 					<SelectControl
 						label={__('Timeframe', 'nextora')}
 						value={timeframe as 'all' | 'upcoming' | 'past'}
@@ -453,7 +462,7 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 				<PanelBody title={__('Layout & Template', 'nextora')} initialOpen={true}>
 					<SelectControl
 						label={__('Template', 'nextora')}
-						value={template as 'default' | 'template1' | 'template2' | 'template3' | 'template4' | 'template5' | 'template6' | 'template7' | 'cedarbrook' | 'stillwater' | 'template8' | 'template-havsula'}
+						value={template as 'default' | 'template1' | 'template2' | 'template3' | 'template4' | 'template5' | 'template6' | 'template7' | 'cedarbrook' | 'stillwater' | 'template8' | 'template-havsula' | 'template10'}
 						options={[
 							{ label: __('Default (List)', 'nextora'), value: 'default' },
 							{ label: __('Template 1 (Card Slider)', 'nextora'), value: 'template1' },
@@ -465,6 +474,7 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 							{ label: __('Template 7 — Taboche Editorial Row', 'nextora'), value: 'template7' },
 							{ label: __('Template 9 - Havsula', 'nextora'), value: 'template-havsula' },
 							{ label: __('Template 8 - Gracewell', 'nextora'), value: 'template8' },
+							{ label: __('Template 10 — Evergrove', 'nextora'), value: 'template10' },
 							{ label: __('Cedarbrook', 'nextora'), value: 'cedarbrook' },
 							{ label: __('Stillwater', 'nextora'), value: 'stillwater' },
 						]}
@@ -498,7 +508,18 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 				{isCompactPresetTemplate && <CedarbrookSettings attributes={attributes} setAttributes={setAttributes} />}
 				{isAwakenur && <AwakenurSettings attributes={attributes} setAttributes={setAttributes} />}
 				{isAwakenur && <CardAnimationSettings attributes={attributes} setAttributes={setAttributes} />}
-				{!isCompactPresetTemplate && !isAwakenur && template !== 'template5' && template !== 'template6' && template !== 'template7' && <PanelBody title={template === 'template4' ? __('Settings', 'nextora') : __('Register Button', 'nextora')} initialOpen={template === 'template4'}>
+				{isEvergrove && (
+					<PanelBody title={__('Evergrove Card Content', 'nextora')} initialOpen>
+						<ToggleControl label={__('Show date badge', 'nextora')} checked={showDate} onChange={(value) => setAttributes({ showDate: value })} />
+						<ToggleControl label={__('Show time', 'nextora')} checked={showTime} onChange={(value) => setAttributes({ showTime: value })} />
+						<ToggleControl label={__('Show image', 'nextora')} checked={showImage} onChange={(value) => setAttributes({ showImage: value })} />
+						<ToggleControl label={__('Show location', 'nextora')} checked={showLocation} onChange={(value) => setAttributes({ showLocation: value })} />
+						<ToggleControl label={__('Show description', 'nextora')} checked={showDescription} onChange={(value) => setAttributes({ showDescription: value })} />
+						<ToggleControl label={__('Show event button', 'nextora')} checked={showRegisterButton} onChange={(value) => setAttributes({ showRegisterButton: value })} />
+						{showRegisterButton && <TextControl label={__('Button text', 'nextora')} value={registerButtonText} onChange={(value) => setAttributes({ registerButtonText: value })} />}
+					</PanelBody>
+				)}
+				{!isEvergrove && !isCompactPresetTemplate && !isAwakenur && template !== 'template5' && template !== 'template6' && template !== 'template7' && <PanelBody title={template === 'template4' ? __('Settings', 'nextora') : __('Register Button', 'nextora')} initialOpen={template === 'template4'}>
 					{template === 'template4' ? (
 						<>
 							<RangeControl
@@ -736,7 +757,7 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 							] : []),
 							colorProps('titleColor', __('Event title', 'nextora')),
 							colorProps('metaColor', __('Details meta text', 'nextora')),
-							colorProps('metaIconColor', __('Details icon color', 'nextora')),
+							...(!isEvergrove ? [colorProps('metaIconColor', __('Details icon color', 'nextora'))] : []),
 							colorProps('registerBackgroundColor', __('Register button background', 'nextora')),
 							colorProps('registerTextColor', __('Register button text', 'nextora')),
 							colorProps('registerBorderColor', __('Register button border', 'nextora')),
@@ -810,7 +831,7 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 					<BaseControl
 						label={__('Card title font size', 'nextora')}
 						id="nextora-event-tec-title-font-size"
-						help={template === 'template4' ? __('Default: 14px for Compact List.', 'nextora') : __('Default inherits global heading size.', 'nextora')}
+						help={isEvergrove ? __('Default: Medium.', 'nextora') : template === 'template4' ? __('Default: 14px for Compact List.', 'nextora') : __('Default inherits global heading size.', 'nextora')}
 					>
 						<BlockFontSizePicker
 							fontSizes={themeFontSizes}
@@ -823,11 +844,11 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 							}
 						/>
 					</BaseControl>
-					{(template === 'template4' || isHavsula) && (
+					{(template === 'template4' || isHavsula || isEvergrove) && (
 						<BaseControl
 							label={__('Meta font size (Location & Time)', 'nextora')}
 							id="nextora-event-tec-meta-font-size"
-							help={__('Default: 12px for Compact List.', 'nextora')}
+							help={isEvergrove ? __('Default: Small.', 'nextora') : __('Default: 12px for Compact List.', 'nextora')}
 						>
 							<BlockFontSizePicker
 								fontSizes={themeFontSizes}
@@ -844,7 +865,7 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 					<BaseControl
 						label={__('Card description font size', 'nextora')}
 						id="nextora-event-tec-description-font-size"
-						help={template === 'template4' ? __('Default: 12px for Compact List.', 'nextora') : __('Default inherits global body size.', 'nextora')}
+						help={isEvergrove ? __('Default: Small.', 'nextora') : template === 'template4' ? __('Default: 12px for Compact List.', 'nextora') : __('Default inherits global body size.', 'nextora')}
 					>
 						<BlockFontSizePicker
 							fontSizes={themeFontSizes}

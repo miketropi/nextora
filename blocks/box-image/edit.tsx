@@ -72,6 +72,7 @@ const templateOptions: { label: string; value: BoxImageTemplate }[] = [
 	{ label: __('Template 4', 'nextora'), value: 'template4' },
 	{ label: __('Template 5', 'nextora'), value: 'template5' },
 	{ label: __('Template 6', 'nextora'), value: 'template6' },
+	{ label: __('Template 7 Evergrove', 'nextora'), value: 'template7' },
 ];
 
 const aspectRatioOptions = [
@@ -351,8 +352,8 @@ export default function BoxImageEdit({ attributes, setAttributes }: EditProps) {
 		cardBorderColor = '',
 		cardBackgroundColor = '',
 		cardHoverBackgroundColor = '',
-		cardTitleColor = '',
-		cardDescriptionColor = '',
+		cardTitleColor: selectedTitleColor = '',
+		cardDescriptionColor: selectedDescriptionColor = '',
 		titleFontSize = '',
 		template6TitleFontFamily = '',
 		template6LinkFontFamily = '',
@@ -376,6 +377,9 @@ export default function BoxImageEdit({ attributes, setAttributes }: EditProps) {
 
 	const templateDefaults = useMemo(() => getTemplateDefaultAttributes(template), [template]);
 	const fontFamilyOptions = useFontFamilyOptions();
+	const isEvergrove = template === 'template7';
+	const cardTitleColor = selectedTitleColor || (isEvergrove ? 'base' : '');
+	const cardDescriptionColor = selectedDescriptionColor || (isEvergrove ? 'base' : '');
 
 	// Resolved attributes: explicit user selection takes precedence, fallback to template defaults
 	const layoutMode = (attributes.layoutMode as 'slider' | 'grid' | undefined) || templateDefaults.layoutMode || 'slider';
@@ -386,11 +390,11 @@ export default function BoxImageEdit({ attributes, setAttributes }: EditProps) {
 	const cardMinHeight = attributes.cardMinHeight ?? templateDefaults.cardMinHeight ?? 240;
 	const imageAspectRatio = attributes.imageAspectRatio || templateDefaults.imageAspectRatio || '3/2';
 
-	const effectiveCardBg = attributes.cardBackgroundColor || templateDefaults.cardBackgroundColor || '';
+	const effectiveCardBg = attributes.cardBackgroundColor || templateDefaults.cardBackgroundColor || (isEvergrove ? 'secondary' : '');
 	const effectiveCardBorderColor = attributes.cardBorderColor || templateDefaults.cardBorderColor || '';
 	const effectiveBulletIconColor = attributes.bulletIconColor || templateDefaults.bulletIconColor || '';
-	const effectiveTitleFontSize = normalizeFontSizeAttribute(attributes.titleFontSize || templateDefaults.titleFontSize || '');
-	const effectiveDescFontSize = normalizeFontSizeAttribute(attributes.descriptionFontSize || templateDefaults.descriptionFontSize || '');
+	const effectiveTitleFontSize = normalizeFontSizeAttribute(attributes.titleFontSize || templateDefaults.titleFontSize || (isEvergrove ? 'medium' : ''));
+	const effectiveDescFontSize = normalizeFontSizeAttribute(attributes.descriptionFontSize || templateDefaults.descriptionFontSize || (isEvergrove ? 'base' : ''));
 	const titleFontSizeProps = getGutenbergFontSizeProps(effectiveTitleFontSize);
 	const descFontSizeProps = getGutenbergFontSizeProps(effectiveDescFontSize);
 
@@ -811,6 +815,8 @@ export default function BoxImageEdit({ attributes, setAttributes }: EditProps) {
 										'Template 5-style cards with full background image, dark-to-primary hover overlay, bold heading and slide-in pill button.',
 										'nextora',
 									)
+								: isEvergrove
+								? __('Seasonal cards with a full-width image, automatic numbering and an optional period.', 'nextora')
 								: __(
 										'Default card layout.',
 										'nextora',
@@ -819,7 +825,7 @@ export default function BoxImageEdit({ attributes, setAttributes }: EditProps) {
 						value={template}
 						options={templateOptions}
 						onChange={(v: string) => {
-							const tpl = (v === 'template1' ? 'template1' : v === 'template2' ? 'template2' : v === 'template3' ? 'template3' : v === 'template4' ? 'template4' : v === 'template5' ? 'template5' : v === 'template6' ? 'template6' : 'default') as BoxImageTemplate;
+							const tpl = templateOptions.find(({ value }) => value === v)?.value ?? 'default';
 							const defaults = getTemplateDefaultAttributes(tpl);
 							setAttributes({
 								template: tpl,
@@ -1106,7 +1112,7 @@ export default function BoxImageEdit({ attributes, setAttributes }: EditProps) {
 							<SelectControl
 								label={__('Aspect ratio', 'nextora')}
 								value={imageAspectRatio}
-								options={aspectRatioOptions}
+								options={isEvergrove ? [...aspectRatioOptions, { label: '7:5', value: '7/5' }] : aspectRatioOptions}
 								onChange={(v) => setAttributes({ imageAspectRatio: v as string })}
 							/>
 						) : null}
@@ -1136,8 +1142,8 @@ export default function BoxImageEdit({ attributes, setAttributes }: EditProps) {
 					>
 						<FontSizePicker
 							fontSizes={themeFontSizes}
-							value={(template === 'template6' ? effectiveTitleFontSize : titleFontSize) || undefined}
-							valueMode={isPresetFontSize(template === 'template6' ? effectiveTitleFontSize : titleFontSize, themeFontSizes) ? 'slug' : 'literal'}
+							value={(template === 'template6' || isEvergrove ? effectiveTitleFontSize : titleFontSize) || undefined}
+							valueMode={isPresetFontSize(template === 'template6' || isEvergrove ? effectiveTitleFontSize : titleFontSize, themeFontSizes) ? 'slug' : 'literal'}
 							onChange={(value, selectedItem) =>
 								setAttributes({
 									titleFontSize: normalizeFontSizeAttribute(value, selectedItem),
@@ -1377,12 +1383,14 @@ export default function BoxImageEdit({ attributes, setAttributes }: EditProps) {
 									)}
 								</div>
 							) : null}
-							{template === 'template1' || template === 'template3' || template === 'template5' ? (
+							{template === 'template1' || template === 'template3' || template === 'template5' || isEvergrove ? (
 							<TextControl
-								label={__('Badge', 'nextora')}
+								label={isEvergrove ? __('Period', 'nextora') : __('Badge', 'nextora')}
 								help={
 									template === 'template3'
 										? __('Number displayed on the image (e.g. "01").', 'nextora')
+										: isEvergrove
+										? __('Text beside the automatic step number (e.g. "MAR – APR").', 'nextora')
 										: __('Small label overlay on the image (e.g. "Ages 0–2" or "Featured").', 'nextora')
 								}
 								value={editingItem.badge}
@@ -1666,6 +1674,7 @@ export default function BoxImageEdit({ attributes, setAttributes }: EditProps) {
 								{items.map((item, index) => {
 									const isWrapLink = !!item.linkWrapCard && item.showLink && !!item.linkUrl;
 									const CardTag = isWrapLink ? 'a' : 'article';
+									const TitleTag = isEvergrove ? 'h3' : 'h4';
 									const wrapLinkProps = isWrapLink
 										? {
 												href: item.linkUrl,
@@ -1715,6 +1724,7 @@ export default function BoxImageEdit({ attributes, setAttributes }: EditProps) {
 										'nextora-box-image__card',
 										template === 'template1' ? 'nextora-box-image__card--template1' : template === 'template2' ? 'nextora-box-image__card--template2' : template === 'template3' ? 'nextora-box-image__card--template3' : template === 'template5' ? 'nextora-box-image__card--template5' : template === 'template6' ? 'nextora-box-image__card--template6' : '',
 										'nextora-box-image__card--editable',
+										isEvergrove ? 'nextora-box-image__card--template7' : '',
 										isWrapLink ? 'nextora-box-image__card-link' : '',
 										cardBgProps.className,
 									].filter(Boolean).join(' ');
@@ -1915,12 +1925,22 @@ export default function BoxImageEdit({ attributes, setAttributes }: EditProps) {
 													/>
 												</div>
 												<div className="nextora-box-image__card-body">
-												<h4 className={titleClasses} style={titleStyle}>
+												{isEvergrove && (
+													<div className="nextora-box-image__season">
+														<span className="nextora-box-image__season-number has-large-font-size has-text-color has-primary-color">
+															{String(index + 1).padStart(2, '0')}
+														</span>
+														{item.badge && <span className="nextora-box-image__season-period has-small-font-size has-text-color has-base-color">{item.badge}</span>}
+													</div>
+												)}
+												<TitleTag className={titleClasses} style={titleStyle}>
 													{item.title || __('Title', 'nextora')}
-												</h4>
-												<p className={descClasses} style={descStyle}>
-													{item.description || __('Description…', 'nextora')}
-												</p>
+												</TitleTag>
+												{(!isEvergrove || item.description) && (
+													<p className={descClasses} style={descStyle}>
+														{item.description || __('Description…', 'nextora')}
+													</p>
+												)}
 												{!item.linkWrapCard && item.showLink && item.linkLabel ? (
 													<span className="nextora-box-image__link nextora-box-image__link--static">
 														{item.linkLabel}

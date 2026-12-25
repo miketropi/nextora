@@ -64,6 +64,16 @@ export function getTemplateDefaultAttributes(
 			};
 		case 'template6':
 			return { layoutMode: 'grid', gridColumns: 4, gridColumnsTablet: 2, gridColumnsMobile: 1, disableResponsiveCarousel: true, cardBorderRadius: 0, cardBorderWidth: 0, cardMinHeight: 0, cardBackgroundColor: 'transparent', imageAspectRatio: '264/350', enableCardHover: false, titleFontSize: 'medium' };
+		case 'template7':
+			return {
+				layoutMode: 'slider',
+				gridColumns: 4,
+				imageAspectRatio: '7/5',
+				cardBorderRadius: 0,
+				cardBorderWidth: 0,
+				cardMinHeight: 0,
+				spaceBetween: 24,
+			};
 		default:
 			return {
 				layoutMode: 'slider',
