@@ -420,10 +420,9 @@ if ( ! function_exists( 'nextora_header_block_mobile_breakpoint_css' ) ) {
 			return '';
 		}
 
-		$d  = $bp;         // desktop min-width
-		$m2 = $bp - 0.02;  // mobile max-width (covers logo, inner grid, utilities, portal)
-
-		return '<style id="nextora-header-mobile-bp-' . (int) $bp . '">' . "\n"
+		$d   = $bp;         // desktop min-width
+		$m2  = $bp - 0.02;  // mobile max-width (covers logo, inner grid, utilities, portal)
+		$css = ''
 
 			// ================================================================
 			// Desktop: apply custom breakpoint override for layout rules that
@@ -922,8 +921,15 @@ if ( ! function_exists( 'nextora_header_block_mobile_breakpoint_css' ) ) {
 			. '@media (min-width: 768px) {' . "\n"
 			. '  .nextora-header-sticky-cta{display:none !important;}' . "\n"
 			. '}' . "\n"
-			. '}' . "\n"
-			. '</style>' . "\n";
+			. '}' . "\n";
+
+		$minified = preg_replace( '/\s+/', ' ', $css );
+		if ( is_string( $minified ) ) {
+			$minified = preg_replace( '/\s*([{}:;,])\s*/', '$1', $minified );
+			$css      = is_string( $minified ) ? trim( $minified ) : $css;
+		}
+
+		return '<style id="nextora-header-mobile-bp-' . (int) $bp . '">' . $css . '</style>' . "\n";
 	}
 }
 
@@ -1029,7 +1035,15 @@ if ( ! function_exists( 'nextora_header_block_render_logo_image' ) ) {
 			),
 		);
 
-		return is_string( $img ) ? $img : '';
+		if ( ! is_string( $img ) ) {
+			return '';
+		}
+
+		if ( function_exists( 'nextora_enrich_img_tags_html' ) ) {
+			$img = nextora_enrich_img_tags_html( $img );
+		}
+
+		return $img;
 	}
 }
 
@@ -1117,12 +1131,21 @@ if ( ! function_exists( 'nextora_header_block_render_logo_image_markup' ) ) {
 			$class .= ' ' . $modifier_class;
 		}
 
+		$dims_attr = '';
+		if ( function_exists( 'nextora_resolve_local_image_dimensions' ) ) {
+			$dims = nextora_resolve_local_image_dimensions( $image_url );
+			if ( null !== $dims ) {
+				$dims_attr = sprintf( ' width="%d" height="%d"', $dims[0], $dims[1] );
+			}
+		}
+
 		return sprintf(
-			'<img class="%1$s" src="%2$s" alt="%3$s" style="%4$s" loading="eager" decoding="async" />',
+			'<img class="%1$s" src="%2$s" alt="%3$s" style="%4$s"%5$s loading="eager" decoding="async" />',
 			esc_attr( $class ),
 			esc_url( $image_url ),
 			esc_attr( $alt ),
 			esc_attr( nextora_header_block_logo_img_inline_style( $max_width ) ),
+			$dims_attr,
 		);
 	}
 }

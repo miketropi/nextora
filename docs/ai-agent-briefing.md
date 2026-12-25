@@ -198,7 +198,7 @@ total.
 | `animation-image-border-reveal` | Reveals images with an animated border |
 | `animation-text-reveal-words` | Staggers heading words into view |
 | `animation-text-reveal-chars` | Staggers heading characters into view |
-| `animation-text-reveal-chars-rise` | Raises heading characters with perspective |
+| `animation-text-reveal-chars-rise` | Raises heading words sequentially via GPU (WAAPI `translateY` + `opacity`) |
 | `animation-text-reveal-chars-scrub` | Scrubs heading characters into view |
 | `animation-text-typewriter` | Types text character by character |
 | `animation-scroll-reveal` | Scrubs rotation, opacity, and optional blur |

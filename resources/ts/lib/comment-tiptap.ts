@@ -375,10 +375,48 @@ function attachTiptapGlobals(): void {
 	};
 }
 
+function isNearViewport(el: HTMLElement, marginPx = 600): boolean {
+	const rect = el.getBoundingClientRect();
+	const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+	return rect.top <= vh + marginPx && rect.bottom >= -marginPx;
+}
+
+const observedLazyHosts = new WeakSet<HTMLElement>();
+
+function scheduleLazyMount(config: CommentTiptapMountConfig): void {
+	const host = document.getElementById(config.hostId);
+	if (!host || mountedHosts.has(host) || observedLazyHosts.has(host)) {
+		return;
+	}
+	if (isNearViewport(host) || typeof IntersectionObserver === "undefined") {
+		mountCommentTiptap(config);
+		return;
+	}
+
+	observedLazyHosts.add(host);
+	const triggerMount = (): void => {
+		observer.disconnect();
+		host.removeEventListener("focusin", triggerMount);
+		mountCommentTiptap(config);
+	};
+
+	const observer = new IntersectionObserver(
+		(entries) => {
+			if (entries.some((entry) => entry.isIntersecting)) {
+				triggerMount();
+			}
+		},
+		{ rootMargin: "600px 0px" },
+	);
+
+	observer.observe(host);
+	host.addEventListener("focusin", triggerMount, { once: true });
+}
+
 /**
  * Mount contact-form message fields from DOM (does not rely on PHP mount list).
  */
-function mountContactFormTiptapFromDom(): void {
+function mountContactFormTiptapFromDom(eager = false): void {
 	document
 		.querySelectorAll<HTMLFormElement>('form[data-nextora-contact-form="1"]')
 		.forEach((form) => {
@@ -393,12 +431,17 @@ function mountContactFormTiptapFromDom(): void {
 				return;
 			}
 
-			mountCommentTiptap({
+			const config: CommentTiptapMountConfig = {
 				hostId: host.id,
 				textareaSelector: `#${CSS.escape(textarea.id)}`,
 				labelId: label?.id ?? "",
 				toolbarSelector: ".nextora-tiptap-toolbar",
-			});
+			};
+			if (eager) {
+				mountCommentTiptap(config);
+			} else {
+				scheduleLazyMount(config);
+			}
 		});
 }
 
@@ -406,15 +449,15 @@ function bootCommentTiptap(): void {
 	attachTiptapGlobals();
 
 	for (const config of resolveMounts()) {
-		mountCommentTiptap(config);
+		scheduleLazyMount(config);
 	}
 
-	mountContactFormTiptapFromDom();
-	window.nextoraMountContactFormTiptap = mountContactFormTiptapFromDom;
+	mountContactFormTiptapFromDom(false);
+	window.nextoraMountContactFormTiptap = () => mountContactFormTiptapFromDom(false);
 
 	// Block view.js may register after main.js on the same page — retry briefly.
 	for (const delay of [0, 50, 150, 400]) {
-		window.setTimeout(mountContactFormTiptapFromDom, delay);
+		window.setTimeout(() => mountContactFormTiptapFromDom(false), delay);
 	}
 }
 

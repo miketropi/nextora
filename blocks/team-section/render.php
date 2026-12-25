@@ -451,10 +451,19 @@ if ( ! function_exists( 'nextora_team_section_render_member_photo_fallback' ) ) 
 			return '';
 		}
 
+		$dims_attr = '';
+		if ( function_exists( 'nextora_resolve_local_image_dimensions' ) ) {
+			$dims = nextora_resolve_local_image_dimensions( $photo_url );
+			if ( null !== $dims ) {
+				$dims_attr = sprintf( ' width="%d" height="%d"', $dims[0], $dims[1] );
+			}
+		}
+
 		return sprintf(
-			'<img class="nextora-team-section__card-img" src="%1$s" alt="%2$s" loading="lazy" decoding="async" sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 50vw" />',
+			'<img class="nextora-team-section__card-img" src="%1$s" alt="%2$s"%3$s loading="lazy" decoding="async" sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 50vw" />',
 			$url,
 			esc_attr( $photo_alt ),
+			$dims_attr,
 		);
 	}
 }

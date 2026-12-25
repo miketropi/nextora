@@ -389,6 +389,228 @@
     display: none;
   }
 }
+
+/* Window Sunbeams & Warm Dust Motes */
+.nextora-advanced-container--window-sunbeams {
+  isolation: isolate;
+  --nextora-ac-sunbeams-speed: 1;
+  --nextora-ac-sunbeams-intensity: 1;
+  --nextora-ac-sunbeams-color: #fff4d6;
+  --nextora-ac-sunbeams-warm: #ffd69e;
+  --nextora-ac-sunbeams-shade: rgba(162, 70, 31, 0.085);
+}
+
+.nextora-advanced-container__window-sunbeams {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: clamp(0, var(--nextora-ac-sunbeams-intensity, 1), 1);
+}
+
+.nextora-advanced-container__sunbeams-glow {
+  position: absolute;
+  top: -18%;
+  left: -8%;
+  width: 56%;
+  height: 56%;
+  background: radial-gradient(
+    circle at 22% 20%,
+    color-mix(in srgb, var(--nextora-ac-sunbeams-color) 42%, transparent),
+    color-mix(in srgb, var(--nextora-ac-sunbeams-color) 8%, transparent) 52%,
+    transparent 74%
+  );
+  animation: nextora-ac-sunbeams-glow-pulse calc(9s / var(--nextora-ac-sunbeams-speed, 1)) ease-in-out infinite alternate;
+}
+
+.nextora-advanced-container__window-sunbeams--top-right .nextora-advanced-container__sunbeams-glow {
+  left: auto;
+  right: -8%;
+  background: radial-gradient(
+    circle at 78% 20%,
+    color-mix(in srgb, var(--nextora-ac-sunbeams-color) 42%, transparent),
+    color-mix(in srgb, var(--nextora-ac-sunbeams-color) 8%, transparent) 52%,
+    transparent 74%
+  );
+}
+
+.nextora-advanced-container__window-sunbeams--top-center .nextora-advanced-container__sunbeams-glow {
+  left: 22%;
+  background: radial-gradient(
+    circle at 50% 18%,
+    color-mix(in srgb, var(--nextora-ac-sunbeams-color) 42%, transparent),
+    color-mix(in srgb, var(--nextora-ac-sunbeams-color) 8%, transparent) 52%,
+    transparent 74%
+  );
+}
+
+.nextora-advanced-container__sunbeams-shade {
+  position: absolute;
+  top: -8%;
+  left: -6%;
+  width: 58%;
+  height: 44%;
+  background:
+    radial-gradient(ellipse 140px 55px at 26% 32%, var(--nextora-ac-sunbeams-shade), transparent 72%),
+    radial-gradient(ellipse 110px 42px at 48% 22%, color-mix(in srgb, var(--nextora-ac-sunbeams-shade) 76%, transparent), transparent 70%),
+    radial-gradient(ellipse 130px 48px at 66% 40%, color-mix(in srgb, var(--nextora-ac-sunbeams-shade) 65%, transparent), transparent 72%);
+  filter: blur(18px);
+  animation: nextora-ac-sunbeams-leaf-sway calc(11s / var(--nextora-ac-sunbeams-speed, 1)) ease-in-out infinite alternate;
+}
+
+.nextora-advanced-container__window-sunbeams--top-right .nextora-advanced-container__sunbeams-shade {
+  left: auto;
+  right: -6%;
+  scale: -1 1;
+}
+
+.nextora-advanced-container__window-sunbeams--top-center .nextora-advanced-container__sunbeams-shade {
+  left: 21%;
+}
+
+.nextora-advanced-container__sunbeams-wrap {
+  position: absolute;
+  inset: -15%;
+  mix-blend-mode: soft-light;
+  transform-origin: 18% 0%;
+  animation: nextora-ac-sunbeams-sway calc(13s / var(--nextora-ac-sunbeams-speed, 1)) ease-in-out infinite alternate;
+}
+
+.nextora-advanced-container__window-sunbeams--top-right .nextora-advanced-container__sunbeams-wrap {
+  transform-origin: 82% 0%;
+}
+
+.nextora-advanced-container__window-sunbeams--top-center .nextora-advanced-container__sunbeams-wrap {
+  transform-origin: 50% 0%;
+}
+
+.nextora-advanced-container__sunbeams-ray {
+  position: absolute;
+  top: -12%;
+  height: 110%;
+  transform-origin: top center;
+  filter: blur(26px);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--nextora-ac-sunbeams-color) 82%, transparent) 0%,
+    color-mix(in srgb, var(--nextora-ac-sunbeams-warm) 34%, transparent) 48%,
+    transparent 85%
+  );
+}
+
+.nextora-advanced-container__sunbeams-ray--1 {
+  left: 6%;
+  width: 24%;
+  transform: rotate(-22deg);
+  animation: nextora-ac-sunbeams-ray-breathe calc(8.5s / var(--nextora-ac-sunbeams-speed, 1)) ease-in-out infinite alternate;
+}
+
+.nextora-advanced-container__sunbeams-ray--2 {
+  left: 30%;
+  width: 18%;
+  transform: rotate(-19deg);
+  opacity: 0.72;
+  animation: nextora-ac-sunbeams-ray-breathe calc(10.5s / var(--nextora-ac-sunbeams-speed, 1)) ease-in-out infinite alternate-reverse;
+}
+
+.nextora-advanced-container__sunbeams-ray--3 {
+  left: 52%;
+  width: 20%;
+  transform: rotate(-16deg);
+  opacity: 0.52;
+  animation: nextora-ac-sunbeams-ray-breathe calc(12s / var(--nextora-ac-sunbeams-speed, 1)) ease-in-out infinite alternate;
+}
+
+.nextora-advanced-container__window-sunbeams--top-right .nextora-advanced-container__sunbeams-ray--1 {
+  left: auto;
+  right: 6%;
+  transform: rotate(22deg);
+}
+
+.nextora-advanced-container__window-sunbeams--top-right .nextora-advanced-container__sunbeams-ray--2 {
+  left: auto;
+  right: 30%;
+  transform: rotate(19deg);
+}
+
+.nextora-advanced-container__window-sunbeams--top-right .nextora-advanced-container__sunbeams-ray--3 {
+  left: auto;
+  right: 52%;
+  transform: rotate(16deg);
+}
+
+.nextora-advanced-container__window-sunbeams--top-center .nextora-advanced-container__sunbeams-ray--1 {
+  left: 20%;
+  transform: rotate(10deg);
+}
+
+.nextora-advanced-container__window-sunbeams--top-center .nextora-advanced-container__sunbeams-ray--2 {
+  left: 41%;
+  transform: rotate(0deg);
+}
+
+.nextora-advanced-container__window-sunbeams--top-center .nextora-advanced-container__sunbeams-ray--3 {
+  left: 60%;
+  transform: rotate(-10deg);
+}
+
+.nextora-advanced-container__sunbeams-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  display: block;
+}
+
+@keyframes nextora-ac-sunbeams-sway {
+  0% {
+    transform: translate3d(-1.5%, 0, 0) rotate(-1.6deg);
+  }
+
+  100% {
+    transform: translate3d(2.2%, 0.8%, 0) rotate(1.8deg);
+  }
+}
+
+@keyframes nextora-ac-sunbeams-ray-breathe {
+  0% {
+    opacity: 0.45;
+  }
+
+  100% {
+    opacity: 0.92;
+  }
+}
+
+@keyframes nextora-ac-sunbeams-leaf-sway {
+  0% {
+    transform: translate3d(-14px, -4px, 0) rotate(-2deg) scale(1);
+  }
+
+  100% {
+    transform: translate3d(18px, 6px, 0) rotate(2.5deg) scale(1.04);
+  }
+}
+
+@keyframes nextora-ac-sunbeams-glow-pulse {
+  0% {
+    opacity: 0.65;
+    transform: scale(0.97);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nextora-advanced-container__window-sunbeams {
+    display: none;
+  }
+}
 .nextora-advanced-container__divider {
   position: absolute;
   inset-inline: 0;

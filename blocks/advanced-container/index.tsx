@@ -55,6 +55,13 @@ type Attributes = {
   ripplesDropRadius: number;
   ripplesPerturbance: number;
   ripplesResolution: number;
+  sunbeamsOrigin: string;
+  sunbeamsColor: string;
+  sunbeamsIntensity: number;
+  sunbeamsSpeed: number;
+  sunbeamsDustMotes: boolean;
+  sunbeamsMoteCount: number;
+  sunbeamsDappledShade: boolean;
 };
 
 registerBlockType(metadata as BlockConfiguration<Attributes>, {

@@ -157,6 +157,14 @@ export function openModal(root: HTMLElement): void {
 	root.removeAttribute("hidden");
 	root.removeAttribute("aria-hidden");
 
+	// Hydrate deferred iframes (e.g. YouTube embeds) only when the modal actually opens.
+	root.querySelectorAll<HTMLIFrameElement>("iframe[data-nextora-lazy-src]").forEach((iframe) => {
+		const lazySrc = iframe.dataset.nextoraLazySrc;
+		if (lazySrc && iframe.getAttribute("src") !== lazySrc) {
+			iframe.setAttribute("src", lazySrc);
+		}
+	});
+
 	const onKeyDown = (e: KeyboardEvent): void => {
 		if (e.key === "Escape" && stack[stack.length - 1]?.root === root) {
 			e.preventDefault();
@@ -226,6 +234,12 @@ export function closeModal(root?: HTMLElement, afterClose?: () => void): void {
 		target.classList.remove(OPEN_CLASS);
 		target.setAttribute("hidden", "");
 		target.setAttribute("aria-hidden", "true");
+		// Unload deferred iframes on close so embedded video/audio stops playing immediately.
+		target.querySelectorAll<HTMLIFrameElement>("iframe[data-nextora-lazy-src]").forEach((iframe) => {
+			if (iframe.getAttribute("src") !== "about:blank") {
+				iframe.setAttribute("src", "about:blank");
+			}
+		});
 		const preserveScroll = target.hasAttribute(PRESERVE_SCROLL_ATTR);
 		lockScroll(false, preserveScroll);
 		if (entry.previousFocus instanceof HTMLElement && document.contains(entry.previousFocus)) {

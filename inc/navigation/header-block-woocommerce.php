@@ -88,3 +88,45 @@ function nextora_header_block_render_woo_mini_cart( array $atts = array() ): str
 	 */
 	return (string) apply_filters( 'nextora_header_block_woo_mini_cart_output', $markup, $atts );
 }
+
+/**
+ * Prevent WooCommerce Blocks from injecting ~50 background <link rel="prefetch">
+ * tags (~3 MB of cart/checkout scripts) on non-cart/checkout frontend pages.
+ */
+add_filter(
+	'wp_resource_hints',
+	static function ( array $urls, string $relation_type ): array {
+		if ( 'prefetch' !== $relation_type || is_admin() ) {
+			return $urls;
+		}
+
+		$queried_id  = get_queried_object_id();
+		$cart_id     = (int) get_option( 'woocommerce_cart_page_id', 0 );
+		$checkout_id = (int) get_option( 'woocommerce_checkout_page_id', 0 );
+		if ( $queried_id > 0 && ( $queried_id === $cart_id || $queried_id === $checkout_id ) ) {
+			return $urls;
+		}
+
+		/**
+		 * Filter whether to strip WooCommerce prefetch resource hints outside cart/checkout.
+		 *
+		 * @param bool $strip Default true.
+		 */
+		if ( ! apply_filters( 'nextora_disable_woo_non_checkout_prefetch', true ) ) {
+			return $urls;
+		}
+
+		return array_values(
+			array_filter(
+				$urls,
+				static function ( mixed $hint ): bool {
+					$href = is_array( $hint ) ? (string) ( $hint['href'] ?? '' ) : (string) $hint;
+					return ! str_contains( $href, '/plugins/woocommerce/' )
+						&& ! str_contains( $href, '/wp-includes/js/dist/' );
+				},
+			),
+		);
+	},
+	20,
+	2,
+);

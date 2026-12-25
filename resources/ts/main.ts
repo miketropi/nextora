@@ -5,7 +5,6 @@
 
 import { initCardScrollReveal } from "./lib/card-scroll-reveal";
 import { initArticleShare } from "./lib/article-share";
-import { initCommentTiptap } from "./lib/comment-tiptap";
 import { attachScrollAnimationGlobals, initScrollAnimations } from "./lib/scroll-animations";
 import { initHeaderSticky } from "./header-sticky";
 import { initHeaderNavigation, initHeaderNavAutoFit } from "./header-nav";
@@ -31,7 +30,6 @@ function bootNextora(): void {
 	attachModalGlobals();
 	initSpotlightSearch();
 	initArticleShare();
-	initCommentTiptap();
 	attachScrollAnimationGlobals();
 	initScrollAnimations();
 	initCardScrollReveal();

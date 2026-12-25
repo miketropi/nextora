@@ -10,6 +10,10 @@ import esbuild from 'esbuild';
 import { glob } from 'glob';
 import fs from 'fs';
 import path from 'path';
+import {
+  nextoraVendorExternalsPlugin,
+  resolveVendorDepsFromMetafile,
+} from './vendor-externals-plugin.mjs';
 
 const isWatch = process.argv.includes('--watch');
 
@@ -21,12 +25,12 @@ function toWpHandle(pkg) {
   return pkg.replace('@wordpress/', 'wp-').replace(/\//g, '-');
 }
 
-function writeAssetFile(entryFile, dependencies) {
+function writeAssetFile(entryFile, dependencies, assetFileName = 'index.asset.php') {
   const dir = path.dirname(entryFile);
   const version = Date.now().toString();
   const depsPhp = dependencies.map((d) => `'${d}'`).join(', ');
   const content = `<?php return [ 'dependencies' => [ ${depsPhp} ], 'version' => '${version}' ];\n`;
-  fs.writeFileSync(path.join(dir, 'index.asset.php'), content, 'utf8');
+  fs.writeFileSync(path.join(dir, assetFileName), content, 'utf8');
 }
 
 // ---------------------------------------------------------------------------
@@ -146,7 +150,7 @@ const assetWriterPlugin = {
 // Build or watch
 // ---------------------------------------------------------------------------
 
-/** Front-end view bundles (Swiper, etc.) — no @wordpress/* externals. */
+/** Front-end view bundles — GSAP and Swiper externalized to shared Nextora vendors. */
 const viewBuildOptions = {
   entryPoints: viewEntryPoints,
   bundle: true,
@@ -154,11 +158,34 @@ const viewBuildOptions = {
   platform: 'browser',
   target: 'es2020',
   minify: !isWatch,
+  metafile: true,
   logLevel: isWatch ? 'warning' : 'info',
   sourcemap: isWatch ? 'inline' : false,
+  plugins: [nextoraVendorExternalsPlugin],
   outdir: '.',
   outbase: '.',
 };
+
+function writeViewAssetFile(entryFile, dependencies) {
+  const dir = path.dirname(entryFile);
+  const version = Date.now().toString();
+  const depsPhp = dependencies.length
+    ? ` ${dependencies.map((d) => `'${d}'`).join(', ')} `
+    : '';
+  const content = `<?php\n\ndeclare( strict_types=1 );\nreturn array( 'dependencies' => array(${depsPhp}), 'version' => '${version}' );\n`;
+  fs.writeFileSync(path.join(dir, 'view.asset.php'), content, 'utf8');
+}
+
+function writeViewAssetsFromMetafile(metafile) {
+  viewEntryPoints.forEach((entry) => {
+    const base = entry.replace(/\.ts$/, '');
+    const js = `${base}.js`;
+    if (fs.existsSync(js)) {
+      const deps = resolveVendorDepsFromMetafile(metafile, js);
+      writeViewAssetFile(js, deps);
+    }
+  });
+}
 
 async function buildViewBundles() {
   if (!viewEntryPoints.length) {
@@ -169,12 +196,14 @@ async function buildViewBundles() {
     console.error('❌ View script build errors:', r.errors);
     process.exit(1);
   }
+  writeViewAssetsFromMetafile(r.metafile);
   viewEntryPoints.forEach((entry) => {
     const base = entry.replace(/\.ts$/, '');
     const js = `${base}.js`;
     const css = `${base}.css`;
     if (fs.existsSync(js)) {
       console.log(`  ✓ ${js}`);
+      console.log(`  ✓ ${path.dirname(js)}/view.asset.php`);
     }
     if (fs.existsSync(css)) {
       console.log(`  ✓ ${css}`);
@@ -194,10 +223,13 @@ if (isWatch) {
     const vctx = await esbuild.context({
       ...viewBuildOptions,
       plugins: [
+        ...viewBuildOptions.plugins,
         {
           name: 'view-rebuild-log',
           setup(b) {
-            b.onEnd(() => {
+            b.onEnd((result) => {
+              if (result.errors.length) return;
+              writeViewAssetsFromMetafile(result.metafile);
               const t = new Date().toTimeString().slice(0, 8);
               console.log(`${t}  view script(s) rebuilt (${viewEntryPoints.length})`);
             });

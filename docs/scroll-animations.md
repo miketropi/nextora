@@ -28,7 +28,7 @@ built-in list.
 | `animation-image-border-reveal` | Gradient border wipe around `img` — animated gradient runs around a 2px border at image edge |
 | `animation-text-reveal-words` | Split heading into words; stagger fade + slide in on scroll |
 | `animation-text-reveal-chars` | Split heading into characters; stagger fade + slide in on scroll |
-| `animation-text-reveal-chars-rise` | Characters rise in with perspective + `back.out` easing |
+| `animation-text-reveal-chars-rise` | Words rise up sequentially on GPU (`translateY` + `opacity` via Web Animations API; preserves class name) |
 | `animation-text-reveal-chars-scrub` | Characters brighten and slide in while scrolling (scrubbed) |
 | `animation-text-typewriter` | Character-by-character typewriter with blinking caret on scroll (inspired by [MiMo Code] hero subtitle) |
 | `animation-scroll-reveal` | Scrubbed container rotation + word opacity + optional blur — container tilts from a start angle to straight as you scroll, words fade/blur in (inspired by React Bits `ScrollReveal`) |
@@ -54,7 +54,7 @@ These map from utility classes to theme-native GSAP reveals. Add the class on a 
 | `animation-image-border-reveal` | Gradient border wipe + fade on `img` | `duration: 1.5`, `ease: power2.out`, trigger `top 90%` |
 | `animation-text-reveal-words` | Word stagger, slide from right | `duration: 1`, `delay: 0.5`, `stagger: 0.05`, `distance: 20` |
 | `animation-text-reveal-chars` | Character stagger, slide from right | `duration: 1`, `delay: 0.1`, `stagger: 0.03`, `distance: 20`, `ease: power2.out` |
-| `animation-text-reveal-chars-rise` | 3D-style character rise | `duration: 1`, `stagger: 0.02`, `distance: 50`, `ease: back.out(1.7)` |
+| `animation-text-reveal-chars-rise` | GPU word rise (WAAPI `translate3d` + `opacity`) | `duration: 0.62`, `stagger: 0.045`, `distance: 22`, `ease: cubic-bezier(0.22, 1, 0.36, 1)` |
 | `animation-text-reveal-chars-scrub` | Scroll-scrubbed character reveal | `duration: 0.7`, `stagger: 0.2`, scrub between `top 92%` → `top 60%` |
 | `animation-text-typewriter` | Typewriter print + caret | `delay: 0.35`, `stagger: 0.055` (seconds per character), trigger `top 85%` |
 | `animation-scroll-reveal` | Scrubbed rotation + word opacity + blur | Scrubbed, `start: "top bottom"` (rotation) / `"top bottom-=30%"` (words), `rotationEnd: "bottom bottom"`, `wordAnimationEnd: "bottom 65%"` |

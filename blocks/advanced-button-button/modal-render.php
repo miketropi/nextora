@@ -93,6 +93,44 @@ if ( ! function_exists( 'nextora_advanced_button_modal_width_px' ) ) {
 	}
 }
 
+if ( ! function_exists( 'nextora_advanced_button_modal_defer_iframes' ) ) {
+	/**
+	 * Defer external iframes (e.g. YouTube embeds) inside hidden modals until the modal opens.
+	 */
+	function nextora_advanced_button_modal_defer_iframes( string $html ): string {
+		if ( is_admin() || '' === $html || false === stripos( $html, '<iframe' ) ) {
+			return $html;
+		}
+
+		$result = preg_replace_callback(
+			'/<iframe\b[^>]*>/i',
+			static function ( array $matches ): string {
+				$tag = $matches[0];
+				if ( false !== stripos( $tag, 'data-nextora-lazy-src=' ) ) {
+					return $tag;
+				}
+				if ( ! preg_match( '/\bsrc\s*=\s*(["\'])((?:https?:)?\/\/[^"\']+)\1/i', $tag, $src_match ) ) {
+					return $tag;
+				}
+				$quote   = $src_match[1];
+				$src_url = $src_match[2];
+				$updated = str_replace(
+					$src_match[0],
+					'src=' . $quote . 'about:blank' . $quote . ' data-nextora-lazy-src=' . $quote . $src_url . $quote,
+					$tag,
+				);
+				if ( false === stripos( $updated, 'loading=' ) ) {
+					$updated = preg_replace( '/^<iframe\b/i', '<iframe loading="lazy"', $updated ) ?? $updated;
+				}
+				return $updated;
+			},
+			$html,
+		);
+
+		return is_string( $result ) ? $result : $html;
+	}
+}
+
 if ( ! function_exists( 'nextora_advanced_button_modal_render' ) ) {
 	/**
 	 * Render theme modal markup with inner block content.
@@ -107,8 +145,9 @@ if ( ! function_exists( 'nextora_advanced_button_modal_render' ) ) {
 		$title_id    = $modal_id . '-title';
 		$title       = trim( $modal_title );
 		$has_title   = '' !== $title;
-		$width_px    = nextora_advanced_button_modal_width_px( $modal_width );
+		$width_px      = nextora_advanced_button_modal_width_px( $modal_width );
 		$surface_style = sprintf( 'width: min(100%%, %dpx);', $width_px );
+		$body_html     = nextora_advanced_button_modal_defer_iframes( $body_html );
 
 		ob_start();
 		?>

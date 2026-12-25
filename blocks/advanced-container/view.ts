@@ -7,6 +7,7 @@
 import { initHoverReveal, refreshAllHoverReveal } from './hover-reveal';
 import { initLightRays } from './light-rays';
 import { initRipples } from './ripples';
+import { initWindowSunbeams } from './window-sunbeams';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -70,6 +71,9 @@ function scheduleRevealFallback(root: HTMLElement, inner: HTMLElement): void {
     if (root.classList.contains('nextora-advanced-container--ready')) {
       return;
     }
+    if (!isRevealStartPassed(root)) {
+      return;
+    }
     gsap.killTweensOf(inner);
     finishReveal(root, inner);
   }, REVEAL_FALLBACK_MS);
@@ -107,19 +111,29 @@ function initScrollReveal(root: HTMLElement): void {
   const tween = playReveal(root, inner);
   tween.pause();
 
-  ScrollTrigger.create({
-    trigger: root,
-    start: `top ${REVEAL_START_RATIO * 100}%`,
-    once: true,
-    onEnter: () => {
-      tween.play();
-    },
-  });
-
-  ScrollTrigger.refresh();
-
-  if (isRevealStartPassed(root)) {
-    tween.play();
+  if (typeof IntersectionObserver !== 'undefined') {
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        if (entry.isIntersecting || entry.boundingClientRect.top <= (entry.rootBounds?.bottom ?? window.innerHeight)) {
+          io.disconnect();
+          tween.play();
+        }
+      },
+      { rootMargin: `0px 0px -${Math.round((1 - REVEAL_START_RATIO) * 100)}% 0px`, threshold: 0 },
+    );
+    io.observe(root);
+  } else {
+    ScrollTrigger.create({
+      trigger: root,
+      start: `top ${REVEAL_START_RATIO * 100}%`,
+      once: true,
+      onEnter: () => {
+        tween.play();
+      },
+    });
+    ScrollTrigger.refresh();
   }
 
   scheduleRevealFallback(root, inner);
@@ -352,6 +366,7 @@ function initRoot(root: HTMLElement): void {
   try { initAmbientIcons(root); } catch {}
   try { initLightRays(root); } catch {}
   try { initRipplesWrapper(root); } catch {}
+  try { initWindowSunbeams(root); } catch {}
   try { bindBgImageRefresh(root); } catch {}
 }
 

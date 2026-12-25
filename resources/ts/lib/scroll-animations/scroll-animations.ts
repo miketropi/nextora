@@ -10,7 +10,11 @@ import gsap from "gsap";
 
 import { INIT_ATTR, MUTATION_DEBOUNCE_MS, PARALLAX_SELECTOR, SCROLL_REVEAL_TRIGGER_ID, SPECIAL_ANIMATION_CLASS_NAMES } from "./constants";
 import {
+	beginScrollAnimationBatch,
 	ensureGsapPlugins,
+	flushScrollAnimationBatch,
+	forcePlayAllIoReveals,
+	forcePlayInViewIoReveals,
 	getFadeListGridItems,
 	getInnerFadeTargets,
 	getRevealGen,
@@ -21,10 +25,15 @@ import {
 	revealBottomAnchoredTriggers,
 	resolveAnimationClass,
 } from "./helpers";
+import { isInInitialRevealViewport } from "./initial-layout";
 import { animationPresets, getAnimationSelector, registerScrollAnimationPreset } from "./presets";
 import { parseScrollAnimationOptions } from "./parse-options";
 
 let observer: MutationObserver | null = null;
+let deferredObserver: IntersectionObserver | null = null;
+const trackedDeferredNodes = new Set<HTMLElement>();
+const visibilityState = new WeakMap<HTMLElement, boolean>();
+let deferredSyncQueued = false;
 let debounceTimer = 0;
 let booted = false;
 
@@ -35,6 +44,7 @@ function refreshScrollTriggers(): void {
 
 /** Force-play any reveal triggers whose element is already past the start point. */
 function forcePlayInViewTriggers(): void {
+	forcePlayInViewIoReveals();
 	ScrollTrigger.getAll().forEach((st) => {
 		if (st.vars?.id !== SCROLL_REVEAL_TRIGGER_ID) return;
 		const tween = st.animation;
@@ -67,9 +77,9 @@ function collectTargets(root: ParentNode = document): HTMLElement[] {
 	});
 }
 
-function markPending(el: HTMLElement): void {
+function markPending(el: HTMLElement, skipHiddenCheck = false): void {
 	const animationClass = resolveAnimationClass(el);
-	if (prefersReducedMotion() || animationClass === null || isElementHidden(el)) {
+	if (prefersReducedMotion() || animationClass === null || (!skipHiddenCheck && isElementHidden(el))) {
 		return;
 	}
 
@@ -104,10 +114,30 @@ export function scanScrollAnimations(root: ParentNode = document): number {
 
 	ensureGsapPlugins();
 
-	targets.forEach((el) => {
-		markPending(el);
-		initElementAnimations(el);
-	});
+	// Phase 1 (pure DOM reads): measure viewport intersection for all targets before any DOM writes.
+	const viewportCache = new WeakMap<HTMLElement, boolean>();
+	for (const el of targets) {
+		viewportCache.set(el, isInInitialRevealViewport(el));
+		if (
+			el.classList.contains("animation-image-clip-reveal") ||
+			el.classList.contains("animation-image-border-reveal")
+		) {
+			el.querySelectorAll<HTMLElement>("img").forEach((img) => {
+				viewportCache.set(img, isInInitialRevealViewport(img));
+			});
+		}
+	}
+
+	// Phase 2 (pure DOM writes) -> Phase 3 (batched ScrollTrigger.create calls with zero DOM writes).
+	beginScrollAnimationBatch(viewportCache);
+	try {
+		targets.forEach((el) => {
+			markPending(el, true);
+			initElementAnimations(el);
+		});
+	} finally {
+		flushScrollAnimationBatch();
+	}
 
 	refreshScrollTriggers();
 	return targets.length;
@@ -116,17 +146,20 @@ export function scanScrollAnimations(root: ParentNode = document): number {
 function scheduleRescan(): void {
 	window.clearTimeout(debounceTimer);
 	debounceTimer = window.setTimeout(() => {
-		if (scanScrollAnimations() > 0) {
-			refreshScrollTriggers();
-		}
+		// scanScrollAnimations() already calls refreshScrollTriggers() when targets are initialized.
+		scanScrollAnimations();
+		registerDeferredElements();
 	}, MUTATION_DEBOUNCE_MS);
 }
 
-function isRelevantMutationNode(node: Node): boolean {
+function getRelevantMutationSelector(): string {
+	return `${getAnimationSelector()}, ${PARALLAX_SELECTOR}, [${DEFERRED_ATTR}], [${REPLAY_ATTR}], [data-nextora-scroll-reveal]`;
+}
+
+function isRelevantMutationNode(node: Node, selector: string): boolean {
 	if (!(node instanceof HTMLElement)) {
 		return false;
 	}
-	const selector = `${getAnimationSelector()}, ${PARALLAX_SELECTOR}, [${DEFERRED_ATTR}], [${REPLAY_ATTR}], [data-nextora-scroll-reveal]`;
 	return node.matches(selector) || node.querySelector(selector) !== null;
 }
 
@@ -136,102 +169,137 @@ function observeDynamicContent(): void {
 	}
 
 	observer = new MutationObserver((records) => {
+		const selector = getRelevantMutationSelector();
 		for (const record of records) {
-			if (record.type === "childList") {
+			if (record.type === "childList" && record.addedNodes.length > 0) {
 				for (let i = 0; i < record.addedNodes.length; i++) {
-					if (isRelevantMutationNode(record.addedNodes[i])) {
+					if (isRelevantMutationNode(record.addedNodes[i], selector)) {
 						scheduleRescan();
 						return;
 					}
-				}
-			} else if (record.type === "attributes" && record.attributeName === "class") {
-				if (isRelevantMutationNode(record.target)) {
-					scheduleRescan();
-					return;
 				}
 			}
 		}
 	});
 
+	// Watch DOM insertions only — observing `class` on document.body fires on every slider/lazy-image toggle.
 	observer.observe(document.body, {
 		childList: true,
 		subtree: true,
-		attributes: true,
-		attributeFilter: ["class"],
 	});
 }
 
 const DEFERRED_ATTR = "data-scroll-deferred";
 const REPLAY_ATTR = "data-scroll-replay";
 
-function watchDeferredScrollElements(): void {
-	const visibilityState = new WeakMap<HTMLElement, boolean>();
-	let needsThrottle = false;
+function syncDeferredElements(): void {
+	deferredSyncQueued = false;
+	if (!trackedDeferredNodes.size) {
+		return;
+	}
 
-	const check = (): void => {
-		let hasWork = false;
+	let needsRefresh = false;
 
-		// 1) Handle initially-deferred elements (immediate, no throttle)
-		document
-			.querySelectorAll<HTMLElement>(`[${DEFERRED_ATTR}="1"]`)
-			.forEach((el) => {
-				if (el.closest(".has-mega-menu, .beplus-vmn-mega-panel")) {
-					// Mega menu panels are handled directly and synchronously by playMegaMenuAnimations on hover
-					return;
-				}
-				if (!isElementHidden(el)) {
-					el.removeAttribute(DEFERRED_ATTR);
-					el.setAttribute(REPLAY_ATTR, "1");
-					markPending(el);
-					initElementAnimations(el);
-					refreshScrollTriggers();
-					forcePlayInViewTriggers();
-				}
-				hasWork = true;
-			});
-
-		// 2) Toggle replay: reset when hidden, re-init when shown
-		document
-			.querySelectorAll<HTMLElement>(`[${REPLAY_ATTR}="1"]`)
-			.forEach((el) => {
-				const hidden = isElementHidden(el);
-				const wasHidden = visibilityState.get(el);
-
-				if (hidden && !wasHidden) {
-					// Just became hidden — reset
-					gsap.killTweensOf(el);
-					Array.from(el.children).forEach((child) => {
-						if (child instanceof HTMLElement) {
-							gsap.killTweensOf(child);
-							gsap.set(child, { clearProps: "opacity,transform,translate,rotate,scale" });
-							child.classList.remove("nextora-scroll-animation--pending");
-							child.classList.remove("nextora-scroll-animation--ready");
-						}
-					});
-					gsap.set(el, { clearProps: "opacity,transform,translate,rotate,scale" });
-					el.removeAttribute(INIT_ATTR);
-					el.removeAttribute("data-scroll-reveal-gen");
-					el.classList.remove("nextora-scroll-animation--ready");
-					el.classList.add("nextora-scroll-animation--pending");
-				} else if (!hidden && wasHidden) {
-					// Just became visible — force clean re-init
-					el.removeAttribute(INIT_ATTR);
-					markPending(el);
-					initElementAnimations(el);
-					refreshScrollTriggers();
-					forcePlayInViewTriggers();
-				}
-
-				visibilityState.set(el, hidden);
-				hasWork = true;
-			});
-
-		if (hasWork) {
-			setTimeout(() => requestAnimationFrame(check), 50);
+	trackedDeferredNodes.forEach((el) => {
+		if (!el.isConnected) {
+			trackedDeferredNodes.delete(el);
+			deferredObserver?.unobserve(el);
+			return;
 		}
-	};
 
-	requestAnimationFrame(check);
+		if (el.getAttribute(DEFERRED_ATTR) === "1") {
+			if (!isElementHidden(el)) {
+				el.removeAttribute(DEFERRED_ATTR);
+				el.setAttribute(REPLAY_ATTR, "1");
+				visibilityState.set(el, false);
+				markPending(el);
+				initElementAnimations(el);
+				needsRefresh = true;
+			}
+			return;
+		}
+
+		if (el.getAttribute(REPLAY_ATTR) === "1") {
+			const hidden = isElementHidden(el);
+			const wasHidden = visibilityState.get(el);
+
+			if (hidden && !wasHidden) {
+				gsap.killTweensOf(el);
+				Array.from(el.children).forEach((child) => {
+					if (child instanceof HTMLElement) {
+						gsap.killTweensOf(child);
+						gsap.set(child, { clearProps: "opacity,transform,translate,rotate,scale" });
+						child.classList.remove("nextora-scroll-animation--pending");
+						child.classList.remove("nextora-scroll-animation--ready");
+					}
+				});
+				gsap.set(el, { clearProps: "opacity,transform,translate,rotate,scale" });
+				el.removeAttribute(INIT_ATTR);
+				el.removeAttribute("data-scroll-reveal-gen");
+				el.classList.remove("nextora-scroll-animation--ready");
+				el.classList.add("nextora-scroll-animation--pending");
+			} else if (!hidden && wasHidden) {
+				el.removeAttribute(INIT_ATTR);
+				markPending(el);
+				initElementAnimations(el);
+				needsRefresh = true;
+			}
+
+			visibilityState.set(el, hidden);
+		}
+	});
+
+	if (needsRefresh) {
+		refreshScrollTriggers();
+		forcePlayInViewTriggers();
+	}
+}
+
+function queueDeferredSync(): void {
+	if (deferredSyncQueued || !trackedDeferredNodes.size) {
+		return;
+	}
+	deferredSyncQueued = true;
+	requestAnimationFrame(syncDeferredElements);
+}
+
+function registerDeferredElements(): void {
+	const candidates = document.querySelectorAll<HTMLElement>(
+		`[${DEFERRED_ATTR}="1"], [${REPLAY_ATTR}="1"]`,
+	);
+
+	candidates.forEach((el) => {
+		if (el.closest(".has-mega-menu, .beplus-vmn-mega-panel")) {
+			// Mega menu panels are handled directly and synchronously by playMegaMenuAnimations on hover.
+			return;
+		}
+		if (trackedDeferredNodes.has(el)) {
+			return;
+		}
+		trackedDeferredNodes.add(el);
+		visibilityState.set(el, isElementHidden(el));
+		deferredObserver?.observe(el);
+	});
+}
+
+function watchDeferredScrollElements(): void {
+	if (typeof IntersectionObserver !== "undefined" && !deferredObserver) {
+		deferredObserver = new IntersectionObserver(
+			() => {
+				queueDeferredSync();
+			},
+			{ threshold: [0, 0.01] },
+		);
+	}
+
+	registerDeferredElements();
+	if (trackedDeferredNodes.size > 0) {
+		queueDeferredSync();
+	}
+
+	// Re-check deferred/replay targets after user-driven UI toggles (tabs, accordions, details).
+	document.addEventListener("click", queueDeferredSync, { passive: true });
+	document.addEventListener("toggle", queueDeferredSync, { capture: true, passive: true });
 }
 
 function configureScrollTrigger(): void {
@@ -239,6 +307,7 @@ function configureScrollTrigger(): void {
 	ScrollTrigger.config({
 		autoRefreshEvents: "visibilitychange,DOMContentLoaded,load,resize",
 	});
+	ScrollTrigger.addEventListener("refresh", revealBottomAnchoredTriggers);
 	ScrollTrigger.addEventListener("scrollEnd", revealBottomAnchoredTriggers);
 }
 
@@ -276,6 +345,7 @@ export function initScrollAnimations(): void {
 
 /** Force-play ALL reveal tweens regardless of scroll position. */
 function forcePlayAllRevealTriggers(): void {
+	forcePlayAllIoReveals();
 	ScrollTrigger.getAll().forEach((st) => {
 		if (st.vars?.id !== SCROLL_REVEAL_TRIGGER_ID) return;
 		const tween = st.animation;

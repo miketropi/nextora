@@ -38,10 +38,29 @@ function splitTopLevelCommas(value: string): string[] {
   return parts;
 }
 
+let gradientColorCtx: CanvasRenderingContext2D | null | undefined;
+
 function resolveCssColor(color: string): string {
   const trimmed = color.trim();
   if (!trimmed) {
     return 'rgb(251, 247, 240)';
+  }
+
+  // Resolve standard CSS colors via a 1x1 offscreen canvas to avoid DOM mutations & style recalcs.
+  if (!trimmed.includes('var(')) {
+    if (gradientColorCtx === undefined) {
+      const c = document.createElement('canvas');
+      c.width = 1;
+      c.height = 1;
+      gradientColorCtx = c.getContext('2d');
+    }
+    if (gradientColorCtx) {
+      gradientColorCtx.fillStyle = '#010203';
+      gradientColorCtx.fillStyle = trimmed;
+      if (typeof gradientColorCtx.fillStyle === 'string') {
+        return gradientColorCtx.fillStyle;
+      }
+    }
   }
 
   const probe = document.createElement('span');

@@ -9,7 +9,8 @@ import {
 import { parseScrollAnimationOptions } from "./parse-options";
 import { revertElementTextSplit, splitElementText } from "./split-text";
 import { initTextTypewriter, skipTypewriterText } from "./typewriter-text";
-import { afterInitialLayout, isInInitialRevealViewport } from "./initial-layout";
+import { afterInitialLayout } from "./initial-layout";
+import { isBatchInInitialViewport, observeOneShotReveal } from "./helpers";
 import type { ScrollAnimationOptions } from "./types";
 
 type MarkInitialized = (el: HTMLElement) => void;
@@ -83,7 +84,7 @@ export function initImageClipReveal(
 	images.forEach((img) => {
 		img.classList.add("nextora-scroll-animation--pending");
 		gsap.set(img, { clipPath: "inset(0 100% 0 0)" });
-		const revealImmediately = isInInitialRevealViewport(img);
+		const revealImmediately = isBatchInInitialViewport(img);
 
 		const play = (): void => {
 			gsap.to(img, {
@@ -108,18 +109,21 @@ export function initImageClipReveal(
 				afterInitialLayout(play);
 			}
 		} else {
-			gsap.to(img, {
+			const tween = gsap.to(img, {
 				clipPath: "inset(0 0% 0 0)",
 				autoAlpha: 1,
 				duration: resolved.duration,
 				delay: resolved.delay,
 				ease: resolved.ease,
-				scrollTrigger: buildRevealScrollTrigger(img, "top 90%"),
+				paused: true,
 				onComplete: () => {
 					img.classList.remove("nextora-scroll-animation--pending");
 					img.classList.add("nextora-scroll-animation--ready");
 					gsap.set(img, { clearProps: "clipPath,opacity,visibility" });
 				},
+			});
+			observeOneShotReveal(img, "top 90%", () => {
+				tween.play();
 			});
 		}
 	});
@@ -156,7 +160,7 @@ export function initImageBorderReveal(
 		}
 
 		img.classList.add("nextora-scroll-animation--pending");
-		const revealImmediately = isInInitialRevealViewport(img);
+		const revealImmediately = isBatchInInitialViewport(img);
 
 		const play = (): void => {
 			gsap.fromTo(el,
@@ -225,74 +229,60 @@ function initTextWordReveal(
 	options: ScrollAnimationOptions,
 	markInitialized: MarkInitialized,
 ): void {
-	const revealImmediately = isInInitialRevealViewport(el);
+	const revealImmediately = isBatchInInitialViewport(el);
 	const resolved = withSpecialDefaults(el, options, {
 		duration: 1,
 		delay: revealImmediately ? 0.2 : 0.5,
 		stagger: 0.05,
 		distance: 20,
 	});
+	const isMegaMenu = Boolean(el.closest(".has-mega-menu, .beplus-vmn-mega-panel"));
 
-	const setupAndPlay = (): void => {
+	const splitAndPlay = (delay: number): void => {
 		revertElementTextSplit(el);
 		const split = splitElementText(el, "words");
 		if (!split.words.length) {
-			markInitialized(el);
+			el.classList.remove("nextora-scroll-animation--pending");
+			el.classList.add("nextora-scroll-animation--ready");
 			return;
 		}
 
 		el.classList.remove("nextora-scroll-animation--pending");
-		const isMegaMenu = Boolean(el.closest(".has-mega-menu, .beplus-vmn-mega-panel"));
-		const initialDelay = el.hasAttribute("data-delay")
-			? resolved.delay
-			: (isMegaMenu ? resolved.delay : (revealImmediately ? 0.2 : resolved.delay));
-
-		if (revealImmediately) {
-			gsap.from(split.words, {
-				duration: resolved.duration,
-				delay: initialDelay,
-				x: resolved.distance,
-				autoAlpha: 0,
-				stagger: resolved.stagger ?? 0.05,
-				ease: resolved.ease,
-				onComplete: () => {
-					el.classList.add("nextora-scroll-animation--ready");
-					split.words.forEach((word) => {
-						gsap.set(word, { clearProps: "opacity,transform,translate,visibility" });
-					});
-				},
-			});
-		} else {
-			gsap.from(split.words, {
-				duration: resolved.duration,
-				delay: resolved.delay,
-				x: resolved.distance,
-				autoAlpha: 0,
-				stagger: resolved.stagger ?? 0.05,
-				ease: resolved.ease,
-				scrollTrigger: buildRevealScrollTrigger(el, DEFAULT_SCROLL_START),
-				onComplete: () => {
-					el.classList.add("nextora-scroll-animation--ready");
-					split.words.forEach((word) => {
-						gsap.set(word, { clearProps: "opacity,transform,translate,visibility" });
-					});
-				},
-			});
-		}
+		gsap.from(split.words, {
+			duration: resolved.duration,
+			delay,
+			x: resolved.distance,
+			autoAlpha: 0,
+			stagger: resolved.stagger ?? 0.05,
+			ease: resolved.ease,
+			onComplete: () => {
+				el.classList.add("nextora-scroll-animation--ready");
+				split.words.forEach((word) => {
+					gsap.set(word, { clearProps: "opacity,transform,translate,visibility" });
+				});
+			},
+		});
 	};
 
-	const isMegaMenu = Boolean(el.closest(".has-mega-menu, .beplus-vmn-mega-panel"));
 	if (revealImmediately) {
+		const initialDelay = el.hasAttribute("data-delay")
+			? resolved.delay
+			: (isMegaMenu ? resolved.delay : 0.2);
 		if (isMegaMenu) {
-			setupAndPlay();
+			splitAndPlay(initialDelay);
 		} else {
-			afterInitialLayout(setupAndPlay);
+			afterInitialLayout(() => splitAndPlay(initialDelay));
 		}
-	} else {
-		setupAndPlay();
+		markInitialized(el);
+		return;
 	}
 
-	markInitialized(el);
+	// Defer splitting below-the-fold text until intersection (avoids hundreds of boot DOM nodes & style recalcs).
+	el.setAttribute("data-nextora-scroll-animation-init", "1");
+	el.classList.add("nextora-scroll-animation--pending");
+	observeOneShotReveal(el, DEFAULT_SCROLL_START, () => {
+		splitAndPlay(resolved.delay);
+	});
 }
 
 function initTextCharReveal(
@@ -300,7 +290,7 @@ function initTextCharReveal(
 	options: ScrollAnimationOptions,
 	markInitialized: MarkInitialized,
 ): void {
-	const revealImmediately = isInInitialRevealViewport(el);
+	const revealImmediately = isBatchInInitialViewport(el);
 	const resolved = withSpecialDefaults(el, options, {
 		duration: 1,
 		delay: 0.1,
@@ -308,139 +298,203 @@ function initTextCharReveal(
 		distance: 20,
 		ease: "power2.out",
 	});
+	const isMegaMenu = Boolean(el.closest(".has-mega-menu, .beplus-vmn-mega-panel"));
 
-	const setupAndPlay = (): void => {
+	const splitAndPlay = (delay: number): void => {
 		revertElementTextSplit(el);
 		const split = splitElementText(el, "chars");
 		if (!split.chars.length) {
-			markInitialized(el);
+			el.classList.remove("nextora-scroll-animation--pending");
+			el.classList.add("nextora-scroll-animation--ready");
 			return;
 		}
 
 		el.classList.remove("nextora-scroll-animation--pending");
-		const isMegaMenu = Boolean(el.closest(".has-mega-menu, .beplus-vmn-mega-panel"));
-		const initialDelay = el.hasAttribute("data-delay")
-			? resolved.delay
-			: (isMegaMenu ? resolved.delay : (revealImmediately ? 0.15 : resolved.delay));
-
-		if (revealImmediately) {
-			gsap.from(split.chars, {
-				duration: resolved.duration,
-				delay: initialDelay,
-				x: resolved.distance,
-				autoAlpha: 0,
-				stagger: resolved.stagger ?? 0.03,
-				ease: resolved.ease,
-				onComplete: () => {
-					el.classList.add("nextora-scroll-animation--ready");
-					split.chars.forEach((char) => {
-						gsap.set(char, { clearProps: "opacity,transform,translate,visibility" });
-					});
-				},
-			});
-		} else {
-			gsap.from(split.chars, {
-				duration: resolved.duration,
-				delay: resolved.delay,
-				x: resolved.distance,
-				autoAlpha: 0,
-				stagger: resolved.stagger ?? 0.03,
-				ease: resolved.ease,
-				scrollTrigger: buildRevealScrollTrigger(el, DEFAULT_SCROLL_START),
-				onComplete: () => {
-					el.classList.add("nextora-scroll-animation--ready");
-					split.chars.forEach((char) => {
-						gsap.set(char, { clearProps: "opacity,transform,translate,visibility" });
-					});
-				},
-			});
-		}
+		gsap.from(split.chars, {
+			duration: resolved.duration,
+			delay,
+			x: resolved.distance,
+			autoAlpha: 0,
+			stagger: resolved.stagger ?? 0.03,
+			ease: resolved.ease,
+			onComplete: () => {
+				el.classList.add("nextora-scroll-animation--ready");
+				split.chars.forEach((char) => {
+					gsap.set(char, { clearProps: "opacity,transform,translate,visibility" });
+				});
+			},
+		});
 	};
 
-	const isMegaMenu = Boolean(el.closest(".has-mega-menu, .beplus-vmn-mega-panel"));
 	if (revealImmediately) {
+		const initialDelay = el.hasAttribute("data-delay")
+			? resolved.delay
+			: (isMegaMenu ? resolved.delay : 0.15);
 		if (isMegaMenu) {
-			setupAndPlay();
+			splitAndPlay(initialDelay);
 		} else {
-			afterInitialLayout(setupAndPlay);
+			afterInitialLayout(() => splitAndPlay(initialDelay));
 		}
-	} else {
-		setupAndPlay();
-	}
-
-	markInitialized(el);
-}
-
-function initTextCharRiseReveal(
-	el: HTMLElement,
-	options: ScrollAnimationOptions,
-	markInitialized: MarkInitialized,
-): void {
-	const resolved = withSpecialDefaults(el, options, {
-		duration: 1,
-		stagger: 0.02,
-		distance: 50,
-		ease: "back.out(1.7)",
-	});
-	revertElementTextSplit(el);
-	const split = splitElementText(el, "chars");
-	if (!split.chars.length) {
 		markInitialized(el);
 		return;
 	}
 
-	el.classList.remove("nextora-scroll-animation--pending");
-	gsap.set(el, { perspective: 400 });
-	gsap.set(split.chars, { opacity: 0, x: resolved.distance });
-	const revealImmediately = isInInitialRevealViewport(el);
-	const play = (): void => {
-		const isMegaMenu = Boolean(el.closest(".has-mega-menu, .beplus-vmn-mega-panel"));
-		const initialDelay = el.hasAttribute("data-delay")
-			? resolved.delay
-			: (isMegaMenu ? resolved.delay : (revealImmediately ? 0.2 : resolved.delay));
-		gsap.to(split.chars, {
-			x: 0,
-			y: 0,
-			rotateX: 0,
-			opacity: 1,
-			duration: resolved.duration,
-			delay: initialDelay,
-			ease: resolved.ease,
-			stagger: resolved.stagger ?? 0.02,
-			onComplete: () => {
+	// Defer splitting below-the-fold text until intersection.
+	el.setAttribute("data-nextora-scroll-animation-init", "1");
+	el.classList.add("nextora-scroll-animation--pending");
+	observeOneShotReveal(el, DEFAULT_SCROLL_START, () => {
+		splitAndPlay(resolved.delay);
+	});
+}
+
+const activeWordRiseAnimations = new WeakMap<HTMLElement, Animation[]>();
+
+const WORD_RISE_DEFAULT_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+const GSAP_TO_CSS_EASING: Record<string, string> = {
+	"none": "linear",
+	"linear": "linear",
+	"power1.out": "cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+	"power2.out": "cubic-bezier(0.165, 0.84, 0.44, 1)",
+	"power3.out": "cubic-bezier(0.215, 0.61, 0.355, 1)",
+	"power4.out": "cubic-bezier(0.16, 1, 0.3, 1)",
+	"expo.out": "cubic-bezier(0.16, 1, 0.3, 1)",
+	"back.out": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+};
+
+function resolveWaapiEasing(ease: string): string {
+	const trimmed = ease.trim();
+	if (!trimmed) {
+		return WORD_RISE_DEFAULT_EASING;
+	}
+	const lower = trimmed.toLowerCase();
+	if (
+		lower === "ease" ||
+		lower === "ease-in" ||
+		lower === "ease-out" ||
+		lower === "ease-in-out" ||
+		lower === "linear" ||
+		lower.startsWith("cubic-bezier(")
+	) {
+		return trimmed;
+	}
+	if (lower.startsWith("back.out")) {
+		return GSAP_TO_CSS_EASING["back.out"];
+	}
+	return GSAP_TO_CSS_EASING[lower] ?? WORD_RISE_DEFAULT_EASING;
+}
+
+function cancelActiveWordRise(el: HTMLElement): void {
+	const active = activeWordRiseAnimations.get(el);
+	if (!active) {
+		return;
+	}
+	activeWordRiseAnimations.delete(el);
+	active.forEach((anim) => anim.cancel());
+}
+
+/**
+ * `animation-text-reveal-chars-rise` — lightweight GPU word-rise (Option 1A).
+ * Keeps the legacy class name for full content/data compatibility while splitting
+ * by words (~85% fewer spans) and animating translateY + opacity on the compositor via WAAPI.
+ */
+function initTextCharRiseReveal(
+	el: HTMLElement,
+	options: ScrollAnimationOptions,
+): void {
+	const resolved = withSpecialDefaults(el, options, {
+		duration: 0.62,
+		stagger: 0.045,
+		distance: 22,
+		ease: WORD_RISE_DEFAULT_EASING,
+	});
+	const revealImmediately = isBatchInInitialViewport(el);
+	const isMegaMenu = Boolean(el.closest(".has-mega-menu, .beplus-vmn-mega-panel"));
+
+	const splitAndPlay = (delay: number): void => {
+		if (!el.isConnected) {
+			return;
+		}
+		cancelActiveWordRise(el);
+		revertElementTextSplit(el);
+		const split = splitElementText(el, "words");
+		if (!split.words.length) {
+			el.classList.remove("nextora-scroll-animation--pending");
+			el.classList.add("nextora-scroll-animation--ready");
+			return;
+		}
+
+		if (typeof split.words[0].animate !== "function") {
+			el.classList.remove("nextora-scroll-animation--pending");
+			el.classList.add("nextora-scroll-animation--ready");
+			return;
+		}
+
+		const durationMs = Math.max(0, resolved.duration * 1000);
+		const staggerMs = Math.max(0, (resolved.stagger ?? 0.045) * 1000);
+		const baseDelayMs = Math.max(0, delay * 1000);
+		const distancePx = resolved.distance;
+		const easing = resolveWaapiEasing(resolved.ease);
+
+		const animations = split.words.map((word, index) =>
+			word.animate(
+				[
+					{ opacity: 0, transform: `translate3d(0, ${distancePx}px, 0)` },
+					{ opacity: 1, transform: "translate3d(0, 0, 0)" },
+				],
+				{
+					duration: durationMs,
+					delay: baseDelayMs + index * staggerMs,
+					easing,
+					fill: "both",
+				},
+			),
+		);
+
+		activeWordRiseAnimations.set(el, animations);
+		el.classList.remove("nextora-scroll-animation--pending");
+
+		const lastAnim = animations[animations.length - 1];
+		lastAnim.finished
+			.then(() => {
+				if (activeWordRiseAnimations.get(el) !== animations) {
+					return;
+				}
+				activeWordRiseAnimations.delete(el);
+				animations.forEach((anim) => anim.cancel());
 				el.classList.add("nextora-scroll-animation--ready");
-				gsap.set(el, { clearProps: "perspective" });
-				split.chars.forEach((char) => {
-					gsap.set(char, { clearProps: "opacity,transform,translate,rotate" });
-				});
-			},
-		});
+			})
+			.catch(() => {
+				// Ignore cancellation when reset/replayed or skipped.
+			});
 	};
 
+	el.setAttribute("data-nextora-scroll-animation-init", "1");
+
 	if (revealImmediately) {
-		afterInitialLayout(play);
-	} else {
-		gsap.to(split.chars, {
-			x: 0,
-			y: 0,
-			rotateX: 0,
-			opacity: 1,
-			duration: resolved.duration,
-			delay: resolved.delay,
-			ease: resolved.ease,
-			stagger: resolved.stagger ?? 0.02,
-			scrollTrigger: buildRevealScrollTrigger(el, "top 90%"),
-			onComplete: () => {
-				el.classList.add("nextora-scroll-animation--ready");
-				gsap.set(el, { clearProps: "perspective" });
-				split.chars.forEach((char) => {
-					gsap.set(char, { clearProps: "opacity,transform,translate,rotate" });
-				});
-			},
-		});
+		const hasDelayOverride =
+			el.hasAttribute("data-delay") ||
+			Array.from(el.classList).some((cls) => /^(?:animation-)?delay-\d+/.test(cls));
+		const initialDelay = hasDelayOverride
+			? resolved.delay
+			: (isMegaMenu ? resolved.delay : 0.12);
+
+		if (isMegaMenu) {
+			splitAndPlay(initialDelay);
+		} else {
+			el.classList.add("nextora-scroll-animation--pending");
+			afterInitialLayout(() => {
+				splitAndPlay(initialDelay);
+			});
+		}
+		return;
 	}
 
-	markInitialized(el);
+	// Defer splitting below-the-fold headings until intersection (zero boot DOM churn).
+	el.classList.add("nextora-scroll-animation--pending");
+	observeOneShotReveal(el, "top 90%", () => {
+		splitAndPlay(resolved.delay);
+	});
 }
 
 function initTextCharScrubReveal(
@@ -706,7 +760,7 @@ export function initSvgDrawAnimation(
 		});
 	};
 
-	const revealImmediately = isInInitialRevealViewport(el);
+	const revealImmediately = isBatchInInitialViewport(el);
 	const stVars = revealImmediately ? undefined : buildRevealScrollTrigger(el, "top 85%");
 	const tl = gsap.timeline({
 		scrollTrigger: stVars,
@@ -783,7 +837,7 @@ export function initSpecialScrollAnimation(
 			initTextCharReveal(el, options, markInitialized);
 			return true;
 		case "animation-text-reveal-chars-rise":
-			initTextCharRiseReveal(el, options, markInitialized);
+			initTextCharRiseReveal(el, options);
 			return true;
 		case "animation-text-reveal-chars-scrub":
 			initTextCharScrubReveal(el, options, markInitialized);
@@ -805,6 +859,7 @@ export function initSpecialScrollAnimation(
 /** Clear split markup and inline styles when reduced motion is enabled. */
 export function skipSpecialScrollAnimation(el: HTMLElement, animationClass: string): void {
 	if (animationClass.startsWith("animation-text-reveal-") || animationClass === "animation-scroll-reveal") {
+		cancelActiveWordRise(el);
 		revertElementTextSplit(el);
 	}
 

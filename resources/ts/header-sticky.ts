@@ -40,6 +40,10 @@ type StickyEntry = {
 	pinScrollY: number;
 	/** Additional scroll distance for headers that first scroll away in their normal position (px). */
 	pinOffset: number;
+	/** Cached CSS custom property values to avoid redundant style invalidation on scroll. */
+	lastTop: string;
+	lastLeft: string;
+	lastWidth: string;
 };
 
 function getHeaderShell(block: HTMLElement): HTMLElement {
@@ -98,14 +102,26 @@ function updateGeometry(
 	refreshBox: boolean,
 ): void {
 	const { el, shell } = entry;
-	el.style.setProperty(VAR_TOP, `${pinTop}px`);
+	const topVal = `${pinTop}px`;
+	if (entry.lastTop !== topVal) {
+		entry.lastTop = topVal;
+		el.style.setProperty(VAR_TOP, topVal);
+	}
 	if (!refreshBox) {
 		return;
 	}
 	const box = shell.getBoundingClientRect();
 	if (box.width > 0) {
-		el.style.setProperty(VAR_LEFT, `${Math.round(box.left)}px`);
-		el.style.setProperty(VAR_WIDTH, `${Math.round(box.width)}px`);
+		const leftVal = `${Math.round(box.left)}px`;
+		const widthVal = `${Math.round(box.width)}px`;
+		if (entry.lastLeft !== leftVal) {
+			entry.lastLeft = leftVal;
+			el.style.setProperty(VAR_LEFT, leftVal);
+		}
+		if (entry.lastWidth !== widthVal) {
+			entry.lastWidth = widthVal;
+			el.style.setProperty(VAR_WIDTH, widthVal);
+		}
 	}
 }
 
@@ -166,6 +182,9 @@ function collectEntries(): StickyEntry[] {
 			spacer: null,
 			pinScrollY: 0,
 			pinOffset: 0,
+			lastTop: "",
+			lastLeft: "",
+			lastWidth: "",
 		}),
 	);
 }
@@ -190,9 +209,13 @@ export function initHeaderSticky(): void {
 	let lastY = Math.max(0, window.scrollY);
 	let accumulatedDelta = 0;
 	let ticking = false;
+	let cachedPinTop = measurePinTop();
+	let hasAdminBar = document.body.classList.contains("admin-bar");
 
 	const syncLayout = (): void => {
-		const pinTop = measurePinTop();
+		hasAdminBar = document.body.classList.contains("admin-bar");
+		cachedPinTop = measurePinTop();
+		const pinTop = cachedPinTop;
 		for (const entry of entries) {
 			if (entry.el.matches(SCROLL_UP_SEL)) {
 				const offset = getComputedStyle(entry.el).getPropertyValue(
@@ -220,13 +243,18 @@ export function initHeaderSticky(): void {
 		const delta = y - lastY;
 		lastY = y;
 
-		const pinTop = measurePinTop();
+		// WordPress #wpadminbar only scrolls with the page on narrow viewports (<= 600px).
+		const pinTop =
+			hasAdminBar && window.innerWidth <= 600 ? measurePinTop() : cachedPinTop;
 
 		for (const entry of entries) {
-			refreshPinScrollY(entry, pinTop);
-			const pinned = shouldPin(entry, y);
 			const wasPinned = entry.el.classList.contains(PINNED_CLASS);
-			updateGeometry(entry, pinTop, !pinned || !wasPinned);
+			const pinned = shouldPin(entry, y);
+			const stateChanged = pinned !== wasPinned;
+			if (stateChanged) {
+				refreshPinScrollY(entry, pinTop);
+			}
+			updateGeometry(entry, pinTop, stateChanged);
 			setPinned(entry, pinned, hiddenState);
 		}
 
@@ -279,6 +307,7 @@ export function initHeaderSticky(): void {
 	syncLayout();
 	applyScroll();
 
+	window.addEventListener("load", syncLayout, { once: true });
 	window.addEventListener("scroll", onScroll, { passive: true });
 	window.addEventListener(
 		"resize",

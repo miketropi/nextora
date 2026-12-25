@@ -259,6 +259,34 @@
     "ripplesResolution": {
       "type": "number",
       "default": 256
+    },
+    "sunbeamsOrigin": {
+      "type": "string",
+      "default": "top-left"
+    },
+    "sunbeamsColor": {
+      "type": "string",
+      "default": ""
+    },
+    "sunbeamsIntensity": {
+      "type": "number",
+      "default": 1
+    },
+    "sunbeamsSpeed": {
+      "type": "number",
+      "default": 1
+    },
+    "sunbeamsDustMotes": {
+      "type": "boolean",
+      "default": true
+    },
+    "sunbeamsMoteCount": {
+      "type": "number",
+      "default": 34
+    },
+    "sunbeamsDappledShade": {
+      "type": "boolean",
+      "default": true
     }
   },
   "editorScript": "file:./index.js",

@@ -3,9 +3,8 @@
  * Characters print left-to-right with a blinking caret when the block enters the viewport.
  */
 
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
 import { DEFAULT_SCROLL_START } from "./constants";
+import { isBatchInInitialViewport, observeOneShotReveal } from "./helpers";
 import { parseScrollAnimationOptions } from "./parse-options";
 import { afterInitialLayout } from "./initial-layout";
 
@@ -133,42 +132,48 @@ export function initTextTypewriter(el: HTMLElement, markInitialized: (node: HTML
 
 	const options = parseScrollAnimationOptions(el);
 	const isMegaMenu = Boolean(el.closest(".has-mega-menu, .beplus-vmn-mega-panel"));
-	const startDelayMs = (el.hasAttribute("data-delay") ? options.delay : (isMegaMenu ? 0 : (shouldPlayImmediately(el) ? 0.1 : 0.25))) * 1000;
+	const immediate = isBatchInInitialViewport(el);
+	const startDelayMs = (el.hasAttribute("data-delay") ? options.delay : (isMegaMenu ? 0 : (immediate ? 0.1 : 0.25))) * 1000;
 	const charDelayMs = (el.hasAttribute("data-stagger") ? (options.stagger ?? 0.045) : (isMegaMenu ? 0.02 : 0.045)) * 1000;
 
-	const state = prepareTypewriterElement(el);
-	if (!state) {
-		markInitialized(el);
-		return;
-	}
-
-	el.classList.add("nextora-typewriter");
-	el.classList.remove("nextora-scroll-animation--pending");
-
 	if (prefersReducedMotion() || isTypewriterMobile()) {
-		snapShowTypewriter(el, state);
+		el.classList.remove("nextora-scroll-animation--pending");
+		el.classList.add("nextora-typewriter", "is-typing", "is-done");
 		markInitialized(el);
 		return;
 	}
 
-	const run = () => playTypewriter(el, state, startDelayMs, charDelayMs);
-
-	ScrollTrigger.create({
-		trigger: el,
-		start: DEFAULT_SCROLL_START,
-		once: true,
-		onEnter: run,
-	});
-
-	if (shouldPlayImmediately(el)) {
+	if (immediate) {
+		const state = prepareTypewriterElement(el);
+		if (!state) {
+			markInitialized(el);
+			return;
+		}
+		el.classList.add("nextora-typewriter");
+		el.classList.remove("nextora-scroll-animation--pending");
+		const run = () => playTypewriter(el, state, startDelayMs, charDelayMs);
 		if (isMegaMenu) {
 			run();
 		} else {
 			afterInitialLayout(run);
 		}
+		markInitialized(el);
+		return;
 	}
 
-	markInitialized(el);
+	// Defer creating character spans for below-the-fold typewriters until intersection.
+	el.setAttribute("data-nextora-scroll-animation-init", "1");
+	el.classList.add("nextora-scroll-animation--pending");
+	observeOneShotReveal(el, DEFAULT_SCROLL_START, () => {
+		const state = prepareTypewriterElement(el);
+		el.classList.remove("nextora-scroll-animation--pending");
+		el.classList.add("nextora-scroll-animation--ready");
+		if (!state) {
+			return;
+		}
+		el.classList.add("nextora-typewriter");
+		playTypewriter(el, state, startDelayMs, charDelayMs);
+	});
 }
 
 export function skipTypewriterText(el: HTMLElement): void {
