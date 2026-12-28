@@ -77,23 +77,24 @@ ssh -o BatchMode=yes -i "$SSH_KEY" -p "${VPS_PORT:-22}" "$VPS_USER@$VPS_HOST" ba
   set -euo pipefail
   theme_dir="$1"
   archive="$2"
+  stage=""
+  trap 'rm -f "$archive"; if [ -n "$stage" ]; then rm -rf "$stage"; fi' EXIT
   parent_dir="$(dirname "$theme_dir")"
+  command -v unzip >/dev/null
+  mkdir -p "$parent_dir"
   stage="$(mktemp -d "$parent_dir/.nextora-deploy.XXXXXX")"
-  trap 'rm -f "$archive"; rm -rf "$stage"' EXIT
   unzip -q "$archive" -d "$stage"
   test -f "$stage/nextora/style.css"
   test -f "$stage/nextora/functions.php"
-  backup=""
+  previous=""
   if [ -e "$theme_dir" ] || [ -L "$theme_dir" ]; then
-    backup_root="$(dirname "$(dirname "$(dirname "$parent_dir")")")/.theme-deploy-backups"
-    mkdir -p "$backup_root"
-    chmod 700 "$backup_root"
-    backup="$backup_root/nextora-$(date +%Y%m%d-%H%M%S)-$$"
-    mv "$theme_dir" "$backup"
-    echo "▶ Previous theme saved to $backup"
+    previous="$stage/.previous"
+    mv "$theme_dir" "$previous"
   fi
   if ! mv "$stage/nextora" "$theme_dir"; then
-    if [ -n "$backup" ]; then mv "$backup" "$theme_dir"; fi
+    if [ -n "$previous" ] && { [ -e "$previous" ] || [ -L "$previous" ]; }; then
+      mv "$previous" "$theme_dir"
+    fi
     echo "✗ Install failed; previous theme restored"
     exit 1
   fi

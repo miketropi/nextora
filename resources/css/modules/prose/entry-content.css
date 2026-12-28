@@ -1,11 +1,15 @@
 /**
  * Entry / editor prose — outside @layer so it wins over WordPress global styles
  * (unlayered CSS beats all layered rules, including @layer base).
+ *
+ * Kept at (0, 1, 1) specificity via `:root body:where(...)` so it still overrides
+ * WordPress Global Styles `:root :where(p)` (0, 1, 0) on default prose views
+ * without overpowering custom block component selectors.
  */
-.theme-global-prose,
-.entry-content.nextora-entry,
-body:not(.page-template-page-full-width):not(.page-template-full-width):not([class*="page-template-page-full-width"]):not([class*="page-template-full-width"]):not(.is-page-template-full-width):not(.page-template-page-container):not([class*="page-template-page-container"]) :is(.entry-content, .wp-block-post-content):not(.nextora-singular--page-full-width *):not(.nextora-template--page-full-width *):not(.nextora-content-shell--full-width *):not(.nextora-template--page-container *),
-body:not(.page-template-page-full-width):not(.page-template-full-width):not([class*="page-template-page-full-width"]):not([class*="page-template-full-width"]):not(.is-page-template-full-width):not(.page-template-page-container):not([class*="page-template-page-container"]) .editor-styles-wrapper:not(:has(.nextora-singular--page-full-width)):not(:has(.nextora-template--page-full-width)):not(:has(.nextora-template--page-container)) .block-editor-block-list__layout {
+:root body :where(.theme-global-prose, .entry-content.nextora-entry),
+:root body:where(:not(.page-template-page-full-width):not(.page-template-full-width):not([class*="page-template-page-full-width"]):not([class*="page-template-full-width"]):not(.is-page-template-full-width):not(.page-template-page-container):not([class*="page-template-page-container"])) :where(.entry-content, .wp-block-post-content):where(:not(.nextora-singular--page-full-width *):not(.nextora-template--page-full-width *):not(.nextora-content-shell--full-width *):not(.nextora-template--page-container *)),
+:root body:where(:not(.page-template-page-full-width):not(.page-template-full-width):not([class*="page-template-page-full-width"]):not([class*="page-template-full-width"]):not(.is-page-template-full-width):not(.page-template-page-container):not([class*="page-template-page-container"])) :where(.editor-styles-wrapper:not(:has(.nextora-singular--page-full-width)):not(:has(.nextora-template--page-full-width)):not(:has(.nextora-template--page-container))) :where(.block-editor-block-list__layout),
+:root body:where(.editor-styles-wrapper:not(.page-template-page-full-width):not(.page-template-full-width):not([class*="page-template-page-full-width"]):not([class*="page-template-full-width"]):not(.is-page-template-full-width):not(.page-template-page-container):not([class*="page-template-page-container"]):not(:has(.nextora-singular--page-full-width)):not(:has(.nextora-template--page-full-width)):not(:has(.nextora-template--page-container))) :where(.block-editor-block-list__layout) {
 
 	/* Links: clearer underline + focus ring */
 	& :where(a:where(:not(.wp-element-button):not(.wp-block-button__link):not(.elementor-button))) {

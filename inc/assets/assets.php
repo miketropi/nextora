@@ -80,41 +80,85 @@ add_action(
 );
 
 /**
- * Register shared vendor scripts (GSAP + ScrollTrigger, Swiper) and on-demand Tiptap bundle.
+ * Register shared static vendor scripts (GSAP + ScrollTrigger, Swiper).
  *
- * Runs early on `wp_enqueue_scripts` so theme scripts and block `view.asset.php`
- * dependencies can resolve these handles cleanly.
+ * Runs early on `init` (before block registration and block-theme `do_blocks()`)
+ * so both `view.asset.php` handles and manual `wp_enqueue_script()` calls in block
+ * `render.php` templates always resolve these shared vendor dependencies.
  */
-function nextora_register_shared_vendor_scripts(): void {
-	$gsap_rel  = '/assets/js/vendor-gsap.js';
-	$gsap_path = NEXTORA_DIR . $gsap_rel;
-	if ( is_readable( $gsap_path ) ) {
-		wp_register_script(
-			'nextora-vendor-gsap',
-			NEXTORA_URI . $gsap_rel,
-			array(),
-			(string) filemtime( $gsap_path ),
-			array(
-				'in_footer' => true,
-				'strategy'  => 'defer',
-			),
-		);
+function nextora_register_vendor_bundles(): void {
+	if ( ! wp_script_is( 'nextora-vendor-gsap', 'registered' ) ) {
+		$gsap_rel  = '/assets/js/vendor-gsap.js';
+		$gsap_path = NEXTORA_DIR . $gsap_rel;
+		if ( is_readable( $gsap_path ) ) {
+			wp_register_script(
+				'nextora-vendor-gsap',
+				NEXTORA_URI . $gsap_rel,
+				array(),
+				(string) filemtime( $gsap_path ),
+				array(
+					'in_footer' => true,
+					'strategy'  => 'defer',
+				),
+			);
+		}
 	}
 
-	$swiper_rel  = '/assets/js/vendor-swiper.js';
-	$swiper_path = NEXTORA_DIR . $swiper_rel;
-	if ( is_readable( $swiper_path ) ) {
-		wp_register_script(
-			'nextora-vendor-swiper',
-			NEXTORA_URI . $swiper_rel,
-			array(),
-			(string) filemtime( $swiper_path ),
-			array(
-				'in_footer' => true,
-				'strategy'  => 'defer',
-			),
-		);
+	if ( ! wp_script_is( 'nextora-vendor-swiper', 'registered' ) ) {
+		$swiper_rel  = '/assets/js/vendor-swiper.js';
+		$swiper_path = NEXTORA_DIR . $swiper_rel;
+		if ( is_readable( $swiper_path ) ) {
+			wp_register_script(
+				'nextora-vendor-swiper',
+				NEXTORA_URI . $swiper_rel,
+				array(),
+				(string) filemtime( $swiper_path ),
+				array(
+					'in_footer' => true,
+					'strategy'  => 'defer',
+				),
+			);
+		}
 	}
+}
+add_action( 'init', 'nextora_register_vendor_bundles', 5 );
+
+/**
+ * Read frontend script dependencies from a block's generated `view.asset.php`.
+ *
+ * @param string $block_dir Absolute path to the block directory.
+ *
+ * @return list<string>
+ */
+function nextora_get_block_view_script_deps( string $block_dir ): array {
+	$asset_path = rtrim( $block_dir, '/' ) . '/view.asset.php';
+	if ( ! is_readable( $asset_path ) ) {
+		return array();
+	}
+
+	$asset = require $asset_path;
+	if ( ! is_array( $asset ) || ! isset( $asset['dependencies'] ) || ! is_array( $asset['dependencies'] ) ) {
+		return array();
+	}
+
+	$deps = array();
+	foreach ( $asset['dependencies'] as $dep ) {
+		if ( is_string( $dep ) && '' !== $dep ) {
+			$deps[] = $dep;
+		}
+	}
+
+	return $deps;
+}
+
+/**
+ * Ensure shared vendor bundles are registered and register the on-demand Tiptap bundle.
+ *
+ * Runs early on `wp_enqueue_scripts` so theme scripts and localized Tiptap mounts
+ * (which depend on the parsed main query) resolve cleanly.
+ */
+function nextora_register_shared_vendor_scripts(): void {
+	nextora_register_vendor_bundles();
 
 	$tiptap_rel  = '/assets/js/comment-tiptap.js';
 	$tiptap_path = NEXTORA_DIR . $tiptap_rel;

@@ -17,6 +17,7 @@ interface DustMote {
   vy: number;
   phase: number;
   warm: boolean;
+  bokeh: boolean;
   alpha: number;
 }
 
@@ -122,9 +123,9 @@ export class WindowSunbeams {
       this.secondaryRgb = `${customRgb[0]}, ${customRgb[1]}, ${customRgb[2]}`;
       this.haloRgb = `${soft[0]}, ${soft[1]}, ${soft[2]}`;
     } else {
-      this.primaryRgb = '255, 248, 232';
-      this.secondaryRgb = '255, 224, 178';
-      this.haloRgb = '255, 234, 198';
+      this.primaryRgb = '255, 252, 240';
+      this.secondaryRgb = '255, 212, 128';
+      this.haloRgb = '255, 204, 118';
     }
 
     if (this.config.dustMotes && !prefersReducedMotion()) {
@@ -207,15 +208,31 @@ export class WindowSunbeams {
         vx = baseDrift * horizontalBias * (Math.random() > 0.35 ? 1 : -0.6);
       }
 
+      // Mix fine sunlit dust specks, medium luminous dots, and rare soft bokeh orbs.
+      const tier = idx % 10;
+      const bokeh = tier === 0;
+      const medium = !bokeh && tier % 3 === 1;
+      const r = bokeh
+        ? 3.4 + Math.random() * 1.8
+        : medium
+          ? 2.2 + Math.random() * 1.2
+          : 1.3 + Math.random() * 1.0;
+      const alpha = bokeh
+        ? 0.22 + Math.random() * 0.16
+        : medium
+          ? 0.48 + Math.random() * 0.24
+          : 0.52 + Math.random() * 0.26;
+
       return {
         x: Math.random(),
-        y: Math.random() * 0.74,
-        r: 1.4 + Math.random() * 2.8,
+        y: 0.06 + Math.random() * 0.84,
+        r,
         vx,
-        vy: -(0.00006 + Math.random() * 0.00016),
+        vy: -(0.00005 + Math.random() * 0.00013),
         phase: Math.random() * Math.PI * 2,
-        warm: idx % 3 === 0,
-        alpha: 0.25 + Math.random() * 0.45,
+        warm: idx % 2 === 0,
+        bokeh,
+        alpha,
       };
     });
   }
@@ -256,16 +273,22 @@ export class WindowSunbeams {
     const cw = this.width;
     const ch = this.height;
     const dpr = this.dpr;
+    const cssWidth = cw / dpr;
+    const activeCount =
+      cssWidth < 640
+        ? Math.max(10, Math.round(this.motes.length * Math.max(0.5, cssWidth / 640)))
+        : this.motes.length;
+    const sizeScale = cssWidth < 640 ? 0.85 : 1;
 
     ctx.clearRect(0, 0, cw, ch);
 
-    for (let i = 0; i < this.motes.length; i++) {
+    for (let i = 0; i < activeCount; i++) {
       const m = this.motes[i];
       m.x += (m.vx * speed + Math.sin(this.elapsed * 0.7 + m.phase) * 0.00009) * frameScale;
       m.y += m.vy * speed * frameScale;
 
       if (m.y < -0.04) {
-        m.y = 0.74;
+        m.y = 0.92;
         m.x = Math.random();
       }
       if (m.x > 1.04) {
@@ -277,9 +300,11 @@ export class WindowSunbeams {
 
       const px = m.x * cw;
       const py = m.y * ch;
-      const radius = m.r * dpr * 2.4;
-      const twinkle = 0.45 + 0.55 * Math.sin(this.elapsed * 1.4 + m.phase);
-      const edgeFade = Math.min(1, m.y / 0.12) * Math.min(1, (0.74 - m.y) / 0.18);
+      const radius = m.r * dpr * sizeScale * (m.bokeh ? 2.4 : 2.2);
+      const twinkle = 0.52 + 0.48 * Math.sin(this.elapsed * 1.35 + m.phase);
+      const topFade = Math.min(1, Math.max(0, (m.y + 0.02) / 0.12));
+      const bottomFade = Math.min(1, Math.max(0, (0.94 - m.y) / 0.16));
+      const edgeFade = topFade * bottomFade;
       const alpha = Math.max(0, Math.min(1, m.alpha * twinkle * edgeFade * intensity));
       if (alpha <= 0.005) {
         continue;
@@ -287,9 +312,17 @@ export class WindowSunbeams {
 
       const coreRgb = m.warm ? this.secondaryRgb : this.primaryRgb;
       const gradient = ctx.createRadialGradient(px, py, 0, px, py, radius);
-      gradient.addColorStop(0, `rgba(${coreRgb}, ${alpha.toFixed(3)})`);
-      gradient.addColorStop(0.5, `rgba(${this.haloRgb}, ${(alpha * 0.45).toFixed(3)})`);
-      gradient.addColorStop(1, `rgba(${this.haloRgb}, 0)`);
+      if (m.bokeh) {
+        gradient.addColorStop(0, `rgba(${coreRgb}, ${alpha.toFixed(3)})`);
+        gradient.addColorStop(0.35, `rgba(${coreRgb}, ${(alpha * 0.65).toFixed(3)})`);
+        gradient.addColorStop(0.68, `rgba(${this.haloRgb}, ${(alpha * 0.24).toFixed(3)})`);
+        gradient.addColorStop(1, `rgba(${this.haloRgb}, 0)`);
+      } else {
+        gradient.addColorStop(0, `rgba(${coreRgb}, ${alpha.toFixed(3)})`);
+        gradient.addColorStop(0.28, `rgba(${coreRgb}, ${(alpha * 0.8).toFixed(3)})`);
+        gradient.addColorStop(0.58, `rgba(${this.haloRgb}, ${(alpha * 0.3).toFixed(3)})`);
+        gradient.addColorStop(1, `rgba(${this.haloRgb}, 0)`);
+      }
 
       ctx.fillStyle = gradient;
       ctx.beginPath();

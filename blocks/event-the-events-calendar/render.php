@@ -31,10 +31,13 @@ if ( ! function_exists( 'nextora_event_tec_enqueue_view_script' ) ) {
 
 		$path = (string) get_template_directory() . '/blocks/event-the-events-calendar/view.js';
 		if ( is_readable( $path ) ) {
+			$deps = function_exists( 'nextora_get_block_view_script_deps' )
+				? nextora_get_block_view_script_deps( __DIR__ )
+				: array();
 			wp_enqueue_script(
 				$handle,
 				get_template_directory_uri() . '/blocks/event-the-events-calendar/view.js',
-				array(),
+				$deps,
 				(string) filemtime( $path ),
 				array( 'in_footer' => true, 'strategy' => 'defer' ),
 			);
