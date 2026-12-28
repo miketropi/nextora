@@ -411,62 +411,57 @@
 
 .nextora-advanced-container__sunbeams-glow {
   position: absolute;
-  top: -18%;
-  left: -8%;
-  width: 56%;
-  height: 56%;
+  inset: 0;
+  transform-origin: 0% 0%;
   background: radial-gradient(
-    circle at 22% 20%,
-    color-mix(in srgb, var(--nextora-ac-sunbeams-color) 42%, transparent),
-    color-mix(in srgb, var(--nextora-ac-sunbeams-color) 8%, transparent) 52%,
+    ellipse 58% 68% at 6% -4%,
+    color-mix(in srgb, var(--nextora-ac-sunbeams-color) 42%, transparent) 0%,
+    color-mix(in srgb, var(--nextora-ac-sunbeams-color) 12%, transparent) 42%,
     transparent 74%
   );
   animation: nextora-ac-sunbeams-glow-pulse calc(9s / var(--nextora-ac-sunbeams-speed, 1)) ease-in-out infinite alternate;
 }
 
 .nextora-advanced-container__window-sunbeams--top-right .nextora-advanced-container__sunbeams-glow {
-  left: auto;
-  right: -8%;
+  transform-origin: 100% 0%;
   background: radial-gradient(
-    circle at 78% 20%,
-    color-mix(in srgb, var(--nextora-ac-sunbeams-color) 42%, transparent),
-    color-mix(in srgb, var(--nextora-ac-sunbeams-color) 8%, transparent) 52%,
+    ellipse 58% 68% at 94% -4%,
+    color-mix(in srgb, var(--nextora-ac-sunbeams-color) 42%, transparent) 0%,
+    color-mix(in srgb, var(--nextora-ac-sunbeams-color) 12%, transparent) 42%,
     transparent 74%
   );
 }
 
 .nextora-advanced-container__window-sunbeams--top-center .nextora-advanced-container__sunbeams-glow {
-  left: 22%;
+  transform-origin: 50% 0%;
   background: radial-gradient(
-    circle at 50% 18%,
-    color-mix(in srgb, var(--nextora-ac-sunbeams-color) 42%, transparent),
-    color-mix(in srgb, var(--nextora-ac-sunbeams-color) 8%, transparent) 52%,
+    ellipse 58% 68% at 50% -4%,
+    color-mix(in srgb, var(--nextora-ac-sunbeams-color) 42%, transparent) 0%,
+    color-mix(in srgb, var(--nextora-ac-sunbeams-color) 12%, transparent) 42%,
     transparent 74%
   );
 }
 
 .nextora-advanced-container__sunbeams-shade {
   position: absolute;
-  top: -8%;
-  left: -6%;
-  width: 58%;
-  height: 44%;
+  inset: -6%;
   background:
-    radial-gradient(ellipse 140px 55px at 26% 32%, var(--nextora-ac-sunbeams-shade), transparent 72%),
-    radial-gradient(ellipse 110px 42px at 48% 22%, color-mix(in srgb, var(--nextora-ac-sunbeams-shade) 76%, transparent), transparent 70%),
-    radial-gradient(ellipse 130px 48px at 66% 40%, color-mix(in srgb, var(--nextora-ac-sunbeams-shade) 65%, transparent), transparent 72%);
+    radial-gradient(ellipse 140px 55px at 14% 12%, var(--nextora-ac-sunbeams-shade), transparent 72%),
+    radial-gradient(ellipse 110px 42px at 26% 8%, color-mix(in srgb, var(--nextora-ac-sunbeams-shade) 76%, transparent), transparent 70%),
+    radial-gradient(ellipse 130px 48px at 36% 16%, color-mix(in srgb, var(--nextora-ac-sunbeams-shade) 65%, transparent), transparent 72%);
   filter: blur(18px);
   animation: nextora-ac-sunbeams-leaf-sway calc(11s / var(--nextora-ac-sunbeams-speed, 1)) ease-in-out infinite alternate;
 }
 
 .nextora-advanced-container__window-sunbeams--top-right .nextora-advanced-container__sunbeams-shade {
-  left: auto;
-  right: -6%;
   scale: -1 1;
 }
 
 .nextora-advanced-container__window-sunbeams--top-center .nextora-advanced-container__sunbeams-shade {
-  left: 21%;
+  background:
+    radial-gradient(ellipse 140px 55px at 36% 12%, var(--nextora-ac-sunbeams-shade), transparent 72%),
+    radial-gradient(ellipse 110px 42px at 50% 8%, color-mix(in srgb, var(--nextora-ac-sunbeams-shade) 76%, transparent), transparent 70%),
+    radial-gradient(ellipse 130px 48px at 64% 14%, color-mix(in srgb, var(--nextora-ac-sunbeams-shade) 65%, transparent), transparent 72%);
 }
 
 .nextora-advanced-container__sunbeams-wrap {

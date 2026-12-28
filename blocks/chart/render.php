@@ -427,16 +427,23 @@ function nextora_chart_adjust_hue( string $hex, float $hue_shift ): string {
 } // end function_exists('nextora_chart_adjust_hue')
 
 // --- Enqueue view script ---
-$view_path    = __DIR__ . '/view.js';
-$view_version = file_exists( $view_path ) ? (string) filemtime( $view_path ) : '1.0.0';
-$view_deps    = wp_script_is( 'nextora-vendor-gsap', 'registered' ) ? array( 'nextora-vendor-gsap' ) : array();
-wp_enqueue_script(
-	'nextora-chart-view',
-	get_theme_file_uri( 'blocks/chart/view.js' ),
-	$view_deps,
-	$view_version,
-	true,
-);
+if ( ! is_admin() ) {
+	$view_path    = __DIR__ . '/view.js';
+	$view_version = file_exists( $view_path ) ? (string) filemtime( $view_path ) : '1.0.0';
+	$view_deps    = function_exists( 'nextora_get_block_view_script_deps' )
+		? nextora_get_block_view_script_deps( __DIR__ )
+		: ( wp_script_is( 'nextora-vendor-gsap', 'registered' ) ? array( 'nextora-vendor-gsap' ) : array() );
+	wp_enqueue_script(
+		'nextora-chart-view',
+		get_theme_file_uri( 'blocks/chart/view.js' ),
+		$view_deps,
+		$view_version,
+		array(
+			'in_footer' => true,
+			'strategy'  => 'defer',
+		),
+	);
+}
 
 // --- Build config ---
 /** @var array<array-key, mixed> $attributes */

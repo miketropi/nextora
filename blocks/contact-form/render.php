@@ -242,6 +242,7 @@ nextora_contact_form_enqueue_view_script();
 
 if ( $rich_text_message && ! is_admin() ) {
 	wp_enqueue_script( 'nextora-main' );
+	add_filter( 'nextora_enqueue_comment_tiptap', '__return_true' );
 	if ( wp_script_is( 'nextora-comment-tiptap', 'registered' ) ) {
 		wp_enqueue_script( 'nextora-comment-tiptap' );
 	}
