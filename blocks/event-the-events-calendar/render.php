@@ -495,6 +495,16 @@ $order_by       = isset( $attributes['orderBy'] ) ? (string) $attributes['orderB
 $order          = isset( $attributes['order'] ) ? strtoupper( (string) $attributes['order'] ) : 'ASC';
 $exclude_ids    = isset( $attributes['excludeIds'] ) ? trim( (string) $attributes['excludeIds'] ) : '';
 
+if ( 'template10' === $template && '' !== $category ) {
+	// A saved category may no longer exist on this site after a content import.
+	$term = is_numeric( $category )
+		? get_term( (int) $category, 'tribe_events_cat' )
+		: get_term_by( 'slug', $category, 'tribe_events_cat' );
+	if ( ! $term instanceof WP_Term ) {
+		$category = '';
+	}
+}
+
 $events = array();
 
 if ( function_exists( 'tribe_get_events' ) ) {

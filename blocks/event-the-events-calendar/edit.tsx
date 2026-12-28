@@ -382,6 +382,14 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 		);
 	}, [categories]);
 
+	const savedCategory = isEvergrove ? category.trim() : category;
+	const evergroveCategory = isEvergrove && Array.isArray(categories)
+		? categories.find((term) => String(term.id) === savedCategory || term.slug === savedCategory)
+		: undefined;
+	const missingEvergroveCategory = isEvergrove && savedCategory !== ''
+		&& Array.isArray(categories) && !evergroveCategory;
+	const selectedCategory = evergroveCategory ? String(evergroveCategory.id) : savedCategory;
+
 	const colorProps = (
 		attrKey: EventTecColorAttribute,
 		label: string
@@ -408,11 +416,14 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 					/>
 					<SelectControl
 						label={__('Event Category', 'nextora')}
-						value={category}
+						value={missingEvergroveCategory ? '' : selectedCategory}
 						options={categoryOptions}
 						onChange={(val) => setAttributes({ category: val })}
+						help={missingEvergroveCategory
+							? __('The saved category no longer exists on this site. Events from all categories are shown.', 'nextora')
+							: undefined}
 					/>
-					{isEvergrove && Boolean(category) && (
+					{isEvergrove && Boolean(selectedCategory) && !missingEvergroveCategory && (
 						<ToggleControl
 							label={__('Include events hidden from listings', 'nextora')}
 							help={__('Applies only to the selected category in this block.', 'nextora')}
