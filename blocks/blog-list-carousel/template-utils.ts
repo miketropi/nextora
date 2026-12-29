@@ -195,7 +195,7 @@ export function getTemplateDefaultAttributes(
 			showExcerpt: false,
 			showReadMore: true,
 			readMoreText: 'Read story',
-			cardLinkBehavior: 'read-more',
+			cardLinkBehavior: 'title-only',
 			showPagination: false,
 			showArrows: false,
 			showDate: true,

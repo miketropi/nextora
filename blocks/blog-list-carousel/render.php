@@ -236,11 +236,20 @@ if ( ! function_exists( 'nextora_blc_render_placeholder_image_html' ) ) {
     /**
      * Placeholder markup for cards without a usable featured image.
      */
-    function nextora_blc_render_placeholder_image_html( string $placeholder_url ): string {
-        return sprintf(
-        	'<div class="nextora-blc__card-image"><img src="%1$s" alt="" class="nextora-blc__card-img nextora-blc__card-img-placeholder" loading="lazy" decoding="async" aria-hidden="true" /></div>',
+    function nextora_blc_render_placeholder_image_html( string $placeholder_url, string $permalink = '' ): string {
+        $img = sprintf(
+        	'<img src="%1$s" alt="" class="nextora-blc__card-img nextora-blc__card-img-placeholder" loading="lazy" decoding="async" aria-hidden="true" />',
         	esc_url( $placeholder_url ),
         );
+        if ( '' !== $permalink ) {
+            $img = sprintf(
+            	'<a href="%1$s" class="nextora-blc__card-image-link" tabindex="-1" aria-hidden="true">%2$s</a>',
+            	esc_url( $permalink ),
+            	$img,
+            );
+        }
+
+        return '<div class="nextora-blc__card-image">' . $img . '</div>';
     }
 }
 
@@ -253,6 +262,7 @@ if ( ! function_exists( 'nextora_blc_render_card_image_html' ) ) {
     	string $title,
     	string $image_size,
     	string $placeholder_url,
+    	string $permalink = '',
     ): string {
         $thumb_id = (int) get_post_thumbnail_id( $post_id );
         if ( $thumb_id > 0 ) {
@@ -275,12 +285,20 @@ if ( ! function_exists( 'nextora_blc_render_card_image_html' ) ) {
                     ),
                 );
                 if ( is_string( $img ) && '' !== $img ) {
+                    if ( '' !== $permalink ) {
+                        $img = sprintf(
+                        	'<a href="%1$s" class="nextora-blc__card-image-link" tabindex="-1" aria-hidden="true">%2$s</a>',
+                        	esc_url( $permalink ),
+                        	$img,
+                        );
+                    }
+
                     return '<div class="nextora-blc__card-image">' . $img . '</div>';
                 }
             }
         }
 
-        return nextora_blc_render_placeholder_image_html( $placeholder_url );
+        return nextora_blc_render_placeholder_image_html( $placeholder_url, $permalink );
     }
 }
 
@@ -467,7 +485,7 @@ if ( ! function_exists( 'nextora_blc_get_template_defaults' ) ) {
 				'showExcerpt'         => false,
 				'showReadMore'        => true,
 				'readMoreText'        => 'Read story',
-				'cardLinkBehavior'    => 'read-more',
+				'cardLinkBehavior'    => 'title-only',
 				'showPagination'      => false,
 				'showArrows'          => false,
 				'showDate'            => true,
@@ -1101,11 +1119,13 @@ while ( $query->have_posts() ) :
     // Image
     $image_html = '';
     if ( $show_image ) {
+        $has_outer_image_link = in_array( $card_template, array( 'template-5', 'template-6', 'template-8', 'template-9' ), true );
         $image_html = nextora_blc_render_card_image_html(
         	$post_id,
         	$title,
         	$image_size,
         	$placeholder_url,
+        	$has_outer_image_link ? '' : $permalink,
         );
     }
 
@@ -1122,24 +1142,14 @@ while ( $query->have_posts() ) :
 	$title_style_attr = '' !== $title_color_props['style'] ? ' style="' . esc_attr( $title_color_props['style'] ) . '"' : '';
 
     if ( $show_title && '' !== $title ) {
-        if ( 'title-only' === $card_link_behavior || 'full-card' === $card_link_behavior ) {
-            $title_html = sprintf(
-            	'<%1$s class="%2$s"%3$s><a href="%4$s">%5$s</a></%1$s>',
-            	$title_tag,
-            	esc_attr( $title_classes ),
-            	$title_style_attr,
-            	$permalink,
-            	esc_html( $title ),
-            );
-        } else {
-            $title_html = sprintf(
-            	'<%1$s class="%2$s"%3$s>%4$s</%1$s>',
-            	$title_tag,
-            	esc_attr( $title_classes ),
-            	$title_style_attr,
-            	esc_html( $title ),
-            );
-        }
+        $title_html = sprintf(
+        	'<%1$s class="%2$s"%3$s><a href="%4$s">%5$s</a></%1$s>',
+        	$title_tag,
+        	esc_attr( $title_classes ),
+        	$title_style_attr,
+        	$permalink,
+        	esc_html( $title ),
+        );
     }
 
     // Excerpt (character trim server-side; line clamp via CSS).
@@ -1579,7 +1589,7 @@ while ( $query->have_posts() ) :
             	esc_html( (string) get_the_date( $date_format ) ),
             );
         }
-        $card_body = $author_html . $title_html . $date_html;
+        $card_body = $author_html . $title_html . $date_html . $read_more_html;
         $cards_html .= sprintf(
         	'<div class="swiper-slide"><article class="%1$s"%2$s><div class="nextora-blc__card-image-wrapper"><a href="%3$s" class="nextora-blc__card-image-link" aria-label="%4$s">%5$s</a></div><div class="nextora-blc__card-body">%6$s</div></article></div>',
         	esc_attr( $card_class ),
@@ -1611,7 +1621,7 @@ while ( $query->have_posts() ) :
         );
     } elseif ( in_array( $card_template, array( 'template-6', 'template-8' ), true ) ) {
         $rendered_image = $image_html;
-        if ( '' !== $image_html && 'full-card' !== $card_link_behavior ) {
+        if ( '' !== $image_html ) {
             $rendered_image = sprintf(
             	'<a href="%1$s" class="nextora-blc__card-image-link" tabindex="-1" aria-hidden="true">%2$s</a>',
             	$permalink,

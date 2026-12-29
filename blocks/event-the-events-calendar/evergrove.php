@@ -139,14 +139,16 @@ function nextora_event_tec_render_evergrove( array $events, array $attributes ):
 				<?php endif; ?>
 				<?php if ( $show( 'showImage' ) ) : ?>
 					<div class="nextora-event-evergrove__media">
+						<?php if ( '' !== $url ) : ?><a class="nextora-event-evergrove__media-link" href="<?php echo $url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.?>" tabindex="-1" aria-hidden="true"><?php endif; ?>
 						<?php echo nextora_event_tec_render_image_html( (int) $event['imageId'], (string) $event['imageUrl'], (string) $event['imageAlt'], $name, nextora_event_tec_placeholder_image_url() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped?>
+						<?php if ( '' !== $url ) : ?></a><?php endif; ?>
 					</div>
 				<?php endif; ?>
 				<div class="nextora-event-evergrove__details">
 					<?php if ( '' !== (string) $event['category'] ) : ?>
 						<p class="nextora-event-evergrove__category has-contrast-color has-small-font-size"><?php echo esc_html( (string) $event['category'] ); ?></p>
 					<?php endif; ?>
-					<h3 <?php echo $title; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped?>><?php echo esc_html( $name ); ?></h3>
+					<h3 <?php echo $title; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped?>><?php if ( '' !== $url ) : ?><a href="<?php echo $url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.?>"><?php echo esc_html( $name ); ?></a><?php else : ?><?php echo esc_html( $name ); ?><?php endif; ?></h3>
 					<?php if ( '' !== $when ) : ?>
 						<p <?php echo $meta; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped?>><?php echo esc_html( $when ); ?></p>
 					<?php endif; ?>

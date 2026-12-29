@@ -47,7 +47,7 @@ function nextora_event_render_somoni_card( array $event, array $attributes, stri
 	<div class="swiper-slide">
 		<article <?php echo $props( 'nextora-event-somoni', 'cardBackgroundColor', 'background' ); ?>>
 			<?php if ( $show( 'showImage' ) ) : ?>
-				<div class="nextora-event-somoni__image"><?php echo $image( (int) ( $event['imageId'] ?? 0 ), (string) ( $event['imageUrl'] ?? '' ), (string) ( $event['imageAlt'] ?? '' ), $title, $placeholder ); ?></div>
+				<div class="nextora-event-somoni__image"><?php if ( '' !== $url ) : ?><a class="nextora-event-somoni__image-link" href="<?php echo esc_url( $url ); ?>"<?php echo $target; ?> tabindex="-1" aria-hidden="true"><?php endif; ?><?php echo $image( (int) ( $event['imageId'] ?? 0 ), (string) ( $event['imageUrl'] ?? '' ), (string) ( $event['imageAlt'] ?? '' ), $title, $placeholder ); ?><?php if ( '' !== $url ) : ?></a><?php endif; ?></div>
 			<?php endif; ?>
 			<div class="nextora-event-somoni__content">
 				<?php if ( $show( 'showDate' ) || ( $show( 'showTime' ) && '' !== $time ) ) : ?>

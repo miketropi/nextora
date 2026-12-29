@@ -29,11 +29,13 @@ function nextora_event_render_cedarbrook( array $events, array $attributes ): st
 			$image_id = (int) $event['imageId'];
 			$image = $image_id && ( $attributes['showImage'] ?? true ) ? wp_get_attachment_image( $image_id, 'medium_large' ) : '';
 			$url = esc_url( (string) $event['linkUrl'] );
+			$target_attrs = '_blank' === $event['linkTarget'] ? ' target="_blank" rel="noopener noreferrer"' : '';
 			$label = (string) ( $event['registerLabel'] ?: ( $attributes['registerButtonText'] ?? '' ) ?: __( 'View Event', 'nextora' ) );
 			?>
 			<article class="nextora-event-cedarbrook__card" data-nextora-scroll-card>
 				<?php if ( ( $attributes['showImage'] ?? true ) && ( $image || $event['imageUrl'] ) ) : ?>
 					<div class="nextora-event-cedarbrook__image">
+						<?php if ( '' !== $url ) : ?><a class="nextora-event-cedarbrook__image-link" href="<?php echo $url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Already escaped above.?>"<?php echo $target_attrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static target attributes.?> tabindex="-1" aria-hidden="true"><?php endif; ?>
 						<?php if ( $image ) : ?>
 							<?php
 							$image_tag = new WP_HTML_Tag_Processor( $image );
@@ -50,13 +52,20 @@ function nextora_event_render_cedarbrook( array $events, array $attributes ): st
 						<?php else : ?>
 							<img src="<?php echo esc_url( (string) $event['imageUrl'] ); ?>" alt="<?php echo esc_attr( (string) $event['imageAlt'] ); ?>" loading="lazy" decoding="async">
 						<?php endif; ?>
+						<?php if ( '' !== $url ) : ?></a><?php endif; ?>
 					</div>
 				<?php endif; ?>
 				<div class="nextora-event-cedarbrook__body">
 					<?php if ( ( $attributes['showDate'] ?? true ) && $event['day'] ) : ?>
 						<p class="nextora-event-cedarbrook__date has-small-font-size" aria-hidden="true"><strong class="has-medium-font-size"><?php echo esc_html( (string) $event['day'] ); ?></strong><span><?php echo esc_html( (string) $event['month'] ); ?></span></p>
 					<?php endif; ?>
-					<h3 class="has-medium-font-size"><?php echo esc_html( (string) $event['title'] ); ?></h3>
+					<h3 class="has-medium-font-size">
+						<?php if ( '' !== $url ) : ?>
+							<a href="<?php echo $url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Already escaped above.?>"<?php echo $target_attrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static target attributes.?>><?php echo esc_html( (string) $event['title'] ); ?></a>
+						<?php else : ?>
+							<?php echo esc_html( (string) $event['title'] ); ?>
+						<?php endif; ?>
+					</h3>
 					<?php
 					$card_date = trim( (string) $event['weekday'] . ' ' . (string) $event['day'] . ' ' . (string) $event['month'] );
 					$schedule  = implode( ', ', array_filter( array(
