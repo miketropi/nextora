@@ -74,11 +74,13 @@ function nextora_event_render_stillwater( array $events, array $attributes ): st
 
 				<?php if ( $show_image && ( '' !== $image || '' !== $img_url ) ) : ?>
 					<figure class="nextora-event-stillwater__image">
+						<?php if ( '' !== $url ) : ?><a class="nextora-event-stillwater__image-link" href="<?php echo $url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Already escaped above.?>"<?php if ( '_blank' === $target ) : ?> target="_blank" rel="noopener noreferrer"<?php endif; ?> tabindex="-1" aria-hidden="true"><?php endif; ?>
 						<?php if ( '' !== $image ) : ?>
 							<?php echo $image; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress renders attachment attributes.?>
 						<?php else : ?>
 							<img src="<?php echo esc_url( $img_url ); ?>" alt="<?php echo esc_attr( $img_alt ); ?>" loading="lazy" decoding="async">
 						<?php endif; ?>
+						<?php if ( '' !== $url ) : ?></a><?php endif; ?>
 					</figure>
 				<?php endif; ?>
 
@@ -87,7 +89,13 @@ function nextora_event_render_stillwater( array $events, array $attributes ): st
 						<p class="nextora-event-stillwater__tag"><?php echo esc_html( $category ); ?></p>
 					<?php endif; ?>
 
-					<h4 class="nextora-event-stillwater__title"><?php echo esc_html( $title ); ?></h4>
+					<h4 class="nextora-event-stillwater__title">
+						<?php if ( '' !== $url ) : ?>
+							<a href="<?php echo $url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Already escaped above.?>"<?php if ( '_blank' === $target ) : ?> target="_blank" rel="noopener noreferrer"<?php endif; ?>><?php echo esc_html( $title ); ?></a>
+						<?php else : ?>
+							<?php echo esc_html( $title ); ?>
+						<?php endif; ?>
+					</h4>
 
 					<?php if ( '' !== $schedule ) : ?>
 						<p class="nextora-event-stillwater__meta">

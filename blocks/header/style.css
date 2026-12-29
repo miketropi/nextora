@@ -1192,10 +1192,10 @@
 	line-height: 0;
 }
 
-/* Drawer overlay may be portaled to body — keep above sticky header / nav portal */
+/* Drawer overlay may be portaled to body — keep above sticky header / floating switcher */
 .nextora-header-block__cart--woo .wc-block-components-drawer__screen-overlay,
 body>.wc-block-components-drawer__screen-overlay {
-	z-index: 1000;
+	z-index: 10000;
 }
 
 .nextora-header-block__cart-icon,
