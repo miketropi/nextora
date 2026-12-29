@@ -1130,6 +1130,15 @@ a.nextora-blc__card-cat:focus-visible {
 			color-mix(in srgb, var(--wp--preset--color--contrast, #2e1a47) 22%, transparent));
 }
 
+.nextora-blog-list-carousel--template-template-1 .nextora-blc__card-image-link {
+	display: block;
+}
+
+.nextora-blog-list-carousel--template-template-1 .nextora-blc__card-image-link:focus-visible {
+	outline: 2px solid var(--wp--preset--color--contrast, #2e1a47);
+	outline-offset: -4px;
+}
+
 .nextora-blog-list-carousel--template-template-1 .nextora-blc__card-image {
 	margin-bottom: 0;
 	border-radius: 0;
@@ -1198,6 +1207,17 @@ a.nextora-blc__card-cat:focus-visible {
 
 .nextora-blog-list-carousel--template-template-1 .nextora-blc__card .nextora-blc__card-title {
 	margin: 0 0 14px;
+}
+
+.nextora-blog-list-carousel--template-template-1 .nextora-blc__card .nextora-blc__card-title a {
+	color: inherit;
+	text-decoration: none;
+	transition: color 0.2s ease;
+}
+
+.nextora-blog-list-carousel--template-template-1 .nextora-blc__card--template-1:is(:hover, :focus-within) .nextora-blc__card-title a,
+.nextora-blog-list-carousel--template-template-1 .nextora-blc__card .nextora-blc__card-title a:is(:hover, :focus-visible) {
+	color: var(--wp--preset--color--primary);
 }
 
 .nextora-blog-list-carousel--template-template-1 .nextora-blc__card-body> :last-child {

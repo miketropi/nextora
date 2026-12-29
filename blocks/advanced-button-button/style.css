@@ -59,7 +59,7 @@
 	background: var(--nextora-advanced-button-hover-bg,
 			var(--nextora-advanced-button-bg, currentColor)) !important;
 	border-color: var(--nextora-advanced-button-hover-border,
-			var(--nextora-advanced-button-hover-bg, var(--nextora-advanced-button-border, currentColor)));
+			var(--nextora-advanced-button-hover-bg, var(--nextora-advanced-button-border, currentColor))) !important;
 	color: var(--nextora-advanced-button-hover-text,
 			var(--nextora-advanced-button-text, currentColor)) !important;
 }

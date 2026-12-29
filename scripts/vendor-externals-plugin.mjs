@@ -73,7 +73,8 @@ export function resolveVendorDepsFromMetafile(metafile, outFileRelative) {
     return deps;
   }
 
-  const normalized = outFileRelative.replace(/^\.\//, '');
+  // esbuild uses forward slashes in metafile paths, including on Windows.
+  const normalized = outFileRelative.replace(/\\/g, '/').replace(/^\.\//, '');
   const outputMeta = metafile.outputs[normalized] || metafile.outputs[outFileRelative];
   if (!outputMeta?.inputs) {
     return deps;
