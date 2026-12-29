@@ -87,4 +87,30 @@
 	padding-inline: calc(clamp(1.1rem, 1.75rem * var(--nextora-header-nav-scale, 1), 1.75rem));
 }
 
+.components-panel__body.nextora-header-block__editor-subpanel {
+	margin: 0.25rem 0 1rem;
+	border: 1px solid #e0e0e0;
+	border-radius: 4px;
+	background: #fafafa;
+}
+
+.components-panel__body.nextora-header-block__editor-subpanel .components-panel__body-title {
+	margin: 0;
+}
+
+.components-panel__body.nextora-header-block__editor-subpanel.is-opened {
+	padding: 0 12px 12px;
+}
+
+.components-panel__body.nextora-header-block__editor-subpanel.is-opened .components-panel__body-title {
+	margin: 0 -12px 12px;
+}
+
+.components-panel__body.nextora-header-block__editor-subpanel .block-editor-url-input,
+.components-panel__body.nextora-header-block__editor-subpanel .block-editor-url-input input[type="text"] {
+	width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+}
+
 

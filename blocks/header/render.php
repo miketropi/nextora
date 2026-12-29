@@ -576,8 +576,7 @@ if ( ! function_exists( 'nextora_header_block_mobile_breakpoint_css' ) ) {
 			. '  }' . "\n"
 
 			// -- utility hide rules -----------------------------------------
-			. '  .nextora-header-block__utilities .nextora-header-block__follow-us,' . "\n"
-			. '  .nextora-header-block__follow-us:not(.nextora-header-block__follow-us--drawer),' . "\n"
+			. '  .nextora-header-block__utilities--hide-follow-us-mobile .nextora-header-block__follow-us,' . "\n"
 			. '  .nextora-header-block__utilities--hide-search-mobile .nextora-header-block__search{display:none !important;}' . "\n"
 			. '  .nextora-header-block__utilities--hide-cart-mobile .nextora-header-block__cart{display:none !important;}' . "\n"
 

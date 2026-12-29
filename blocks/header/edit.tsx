@@ -585,7 +585,11 @@ export default function HeaderEdit({ attributes, setAttributes }) {
             )}
           />
           {showFollowUs && (
-            <>
+            <PanelBody
+              title={__('Follow Us settings', 'nextora')}
+              initialOpen={false}
+              className="nextora-header-block__editor-subpanel"
+            >
               <ToggleControl
                 label={__('Show Follow Us in header bar on small screens', 'nextora')}
                 checked={showFollowUsMobile}
@@ -678,7 +682,7 @@ export default function HeaderEdit({ attributes, setAttributes }) {
                 checked={followUsContactButtonTarget}
                 onChange={(v) => setAttributes({ followUsContactButtonTarget: v })}
               />
-            </>
+            </PanelBody>
           )}
 
           <ToggleControl
@@ -1040,6 +1044,7 @@ export default function HeaderEdit({ attributes, setAttributes }) {
               desktopLogoWidth,
               mobileLogoWidth,
               showFollowUs,
+              showFollowUsMobile,
               followUsLabel,
               followUsSupportText,
               followUsEmail,
@@ -1050,6 +1055,9 @@ export default function HeaderEdit({ attributes, setAttributes }) {
               followUsContactButtonText,
               followUsContactButtonUrl,
               JSON.stringify(followUsSocialRows),
+              showSearch,
+              searchMode,
+              showSearchMobile,
               showCtaButton,
               enableDonationPopup,
               donationCampaignId,
