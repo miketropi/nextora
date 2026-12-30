@@ -703,7 +703,16 @@ function bindPortalSubmenuAccordions(): void {
 
 	document.addEventListener("click", (e: MouseEvent): void => {
 		const raw = e.target;
-		const el = raw instanceof Element ? raw.closest(".nextora-submenu-toggle") : null;
+		let el: Element | null = raw instanceof Element ? raw.closest(".nextora-submenu-toggle") : null;
+		if (!el && raw instanceof Element) {
+			const link = raw.closest("li.menu-item-has-children > a");
+			if (link instanceof HTMLAnchorElement && link.closest("[data-nextora-nav-portal-mount]")) {
+				const rawHref = (link.getAttribute("href") || "").trim();
+				if (rawHref === "" || rawHref === "#") {
+					el = link.parentElement?.querySelector(":scope > button.nextora-submenu-toggle") ?? null;
+				}
+			}
+		}
 		if (!el || !(el instanceof HTMLButtonElement)) {
 			return;
 		}
