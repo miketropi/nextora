@@ -97,4 +97,16 @@ final class HeaderMobileMenuTest extends TestCase {
 
 		self::assertSame( 42, $resolved );
 	}
+
+	public function test_mobile_drawer_walker_and_styles_use_plus_minus_and_scrollable_submenus(): void {
+		$walker = (string) file_get_contents( dirname( __DIR__ ) . '/inc/navigation/class-nextora-header-block-walker.php' );
+		$css    = (string) file_get_contents( dirname( __DIR__ ) . '/resources/css/modules/base/nav-menus.css' );
+		$render = (string) file_get_contents( dirname( __DIR__ ) . '/blocks/header/render.php' );
+
+		self::assertStringContainsString( 'nextora-submenu-toggle__bar--h', $walker );
+		self::assertStringContainsString( 'nextora-submenu-toggle__bar--v', $walker );
+		self::assertStringContainsString( 'max-height: min(300px, 44dvh);', $css );
+		self::assertStringContainsString( 'overflow-y: auto;', $css );
+		self::assertStringContainsString( 'max-height:min(300px,44dvh);overflow-y:auto;', $render );
+	}
 }

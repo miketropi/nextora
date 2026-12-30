@@ -113,7 +113,7 @@ class Nextora_Header_Block_Menu_Walker extends Walker_Nav_Menu {
 		if ( $has_children ) {
 			$icon = apply_filters(
 				'nextora_header_block_submenu_toggle_icon',
-				'<span class="nextora-submenu-toggle__icon" aria-hidden="true"><svg class="lucide lucide-chevron-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="m6 9 6 6 6-6"/></svg></span>',
+				'<span class="nextora-submenu-toggle__icon" aria-hidden="true"><svg class="nextora-submenu-toggle__svg" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" xmlns="http://www.w3.org/2000/svg"><line class="nextora-submenu-toggle__bar nextora-submenu-toggle__bar--h" x1="3" y1="9" x2="15" y2="9"/><line class="nextora-submenu-toggle__bar nextora-submenu-toggle__bar--v" x1="9" y1="3" x2="9" y2="15"/></svg></span>',
 				$item,
 				(int) $depth,
 			);

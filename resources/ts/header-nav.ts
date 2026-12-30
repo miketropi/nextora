@@ -325,9 +325,8 @@ function setupPortalMegaGuards(): void {
 				const parentUl = li.parentElement;
 				if (parentUl) {
 					parentUl.querySelectorAll<HTMLElement>(":scope > li.menu-item-has-children.nextora-submenu--open").forEach((sib) => {
-						sib.classList.remove("nextora-submenu--open");
 						const subToggle = sib.querySelector<HTMLButtonElement>(":scope > button.nextora-submenu-toggle");
-						if (subToggle) subToggle.setAttribute("aria-expanded", "false");
+						animateSubmenuClose(sib, subToggle);
 					});
 				}
 			}
@@ -695,6 +694,125 @@ export function initHeaderNavigation(): void {
  */
 let portalSubmenuAccordionsBound = false;
 
+function resetNestedSubmenus(container: Element): void {
+	container
+		.querySelectorAll<HTMLElement>("li.menu-item-has-children.nextora-submenu--open")
+		.forEach((nested) => {
+			const nestedSub = nested.querySelector<HTMLElement>(":scope > ul.sub-menu");
+			if (nestedSub) {
+				gsap.killTweensOf(nestedSub);
+				gsap.set(nestedSub, { clearProps: "height,opacity,overflow,marginBottom" });
+			}
+			nested.classList.remove("nextora-submenu--open");
+			const nestedToggle = nested.querySelector<HTMLButtonElement>(":scope > button.nextora-submenu-toggle");
+			nestedToggle?.setAttribute("aria-expanded", "false");
+		});
+}
+
+function measureSubmenuExpandedHeight(sub: HTMLElement): number {
+	const prevHeight = sub.style.height;
+	const prevOverflow = sub.style.overflow;
+	sub.style.height = "auto";
+	sub.style.overflow = "hidden";
+	const naturalHeight = sub.scrollHeight;
+	const computedMax = parseFloat(window.getComputedStyle(sub).maxHeight);
+	sub.style.height = prevHeight;
+	sub.style.overflow = prevOverflow;
+	if (Number.isFinite(computedMax) && computedMax > 0) {
+		return Math.min(naturalHeight, computedMax);
+	}
+	return naturalHeight;
+}
+
+function animateSubmenuOpen(li: HTMLElement, toggle: HTMLButtonElement): void {
+	const sub = li.querySelector<HTMLElement>(":scope > ul.sub-menu");
+	toggle.setAttribute("aria-expanded", "true");
+
+	if (!sub || prefersReducedMotion()) {
+		if (sub) {
+			gsap.killTweensOf(sub);
+			gsap.set(sub, { clearProps: "height,opacity,overflow,marginBottom" });
+			sub.scrollTop = 0;
+		}
+		li.classList.add("nextora-submenu--open");
+		return;
+	}
+
+	const wasOpen = li.classList.contains("nextora-submenu--open");
+	const startHeight = wasOpen ? sub.getBoundingClientRect().height : 0;
+	const startOpacity = wasOpen ? parseFloat(window.getComputedStyle(sub).opacity) || 0 : 0;
+	const startMarginBottom = wasOpen ? parseFloat(window.getComputedStyle(sub).marginBottom) || 0 : 0;
+
+	gsap.killTweensOf(sub);
+	gsap.set(sub, { clearProps: "marginBottom" });
+	li.classList.add("nextora-submenu--open");
+	if (!wasOpen) {
+		sub.scrollTop = 0;
+	}
+	const targetHeight = measureSubmenuExpandedHeight(sub);
+	const targetMarginBottom = parseFloat(window.getComputedStyle(sub).marginBottom) || 0;
+
+	gsap.fromTo(
+		sub,
+		{
+			height: startHeight,
+			opacity: startOpacity,
+			marginBottom: startMarginBottom,
+			overflow: "hidden",
+		},
+		{
+			height: targetHeight,
+			opacity: 1,
+			marginBottom: targetMarginBottom,
+			duration: 0.28,
+			ease: "power2.out",
+			onComplete: () => {
+				gsap.set(sub, { clearProps: "height,opacity,overflow,marginBottom" });
+			},
+		},
+	);
+}
+
+function animateSubmenuClose(li: HTMLElement, toggle: HTMLButtonElement | null): void {
+	const sub = li.querySelector<HTMLElement>(":scope > ul.sub-menu");
+	toggle?.setAttribute("aria-expanded", "false");
+
+	if (!sub || prefersReducedMotion() || !li.classList.contains("nextora-submenu--open")) {
+		if (sub) {
+			gsap.killTweensOf(sub);
+			gsap.set(sub, { clearProps: "height,opacity,overflow,marginBottom" });
+		}
+		li.classList.remove("nextora-submenu--open");
+		resetNestedSubmenus(li);
+		return;
+	}
+
+	const startHeight = sub.getBoundingClientRect().height;
+	const startMarginBottom = parseFloat(window.getComputedStyle(sub).marginBottom) || 0;
+	gsap.killTweensOf(sub);
+	gsap.fromTo(
+		sub,
+		{
+			height: startHeight,
+			opacity: 1,
+			marginBottom: startMarginBottom,
+			overflow: "hidden",
+		},
+		{
+			height: 0,
+			opacity: 0,
+			marginBottom: 0,
+			duration: 0.22,
+			ease: "power2.in",
+			onComplete: () => {
+				li.classList.remove("nextora-submenu--open");
+				gsap.set(sub, { clearProps: "height,opacity,overflow,marginBottom" });
+				resetNestedSubmenus(li);
+			},
+		},
+	);
+}
+
 function bindPortalSubmenuAccordions(): void {
 	if (portalSubmenuAccordionsBound) {
 		return;
@@ -723,7 +841,7 @@ function bindPortalSubmenuAccordions(): void {
 		e.preventDefault();
 		e.stopPropagation();
 
-		const li = el.closest("li.menu-item-has-children");
+		const li = el.closest<HTMLElement>("li.menu-item-has-children");
 		if (!li) {
 			return;
 		}
@@ -733,13 +851,10 @@ function bindPortalSubmenuAccordions(): void {
 
 		const parentUl = li.parentElement;
 		if (parentUl instanceof HTMLUListElement) {
-			parentUl.querySelectorAll(":scope > li.menu-item-has-children.nextora-submenu--open").forEach((sib) => {
+			parentUl.querySelectorAll<HTMLElement>(":scope > li.menu-item-has-children.nextora-submenu--open").forEach((sib) => {
 				if (sib !== li) {
-					sib.classList.remove("nextora-submenu--open");
-					const oth = sib.querySelector(":scope > button.nextora-submenu-toggle");
-					if (oth instanceof HTMLButtonElement) {
-						oth.setAttribute("aria-expanded", "false");
-					}
+					const oth = sib.querySelector<HTMLButtonElement>(":scope > button.nextora-submenu-toggle");
+					animateSubmenuClose(sib, oth);
 				}
 			});
 			// Also close beplus mega accordions for sync
@@ -752,15 +867,16 @@ function bindPortalSubmenuAccordions(): void {
 			});
 		}
 
-		el.setAttribute("aria-expanded", next ? "true" : "false");
-		li.classList.toggle("nextora-submenu--open", next);
 		if (next) {
+			animateSubmenuOpen(li, el);
 			[50, 150, 300].forEach((delay) => {
 				window.setTimeout(() => {
 					window.dispatchEvent(new CustomEvent("nextora-counters-reinit"));
 					revealPortalElements();
 				}, delay);
 			});
+		} else {
+			animateSubmenuClose(li, el);
 		}
 	});
 
