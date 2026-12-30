@@ -17,6 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once get_theme_file_path( 'blocks/advanced-icon/lucide.php' );
+require_once __DIR__ . '/mobile-menu.php';
 
 $attributes = is_array( $attributes ?? null ) ? $attributes : array();
 
@@ -1694,21 +1695,42 @@ $render_logo = static function ( array $atts ): string {
 /**
  * Nav markup.
  *
- * @param array<string, mixed> $atts        Attributes.
- * @param string               $menu_dom_id Menu ul id.
- * @param string               $uid         Instance id.
+ * @param array<string, mixed> $atts                    Attributes.
+ * @param string               $menu_dom_id             Menu ul id.
+ * @param string               $uid                     Instance id.
+ * @param int|null             $override_menu_id        Optional explicit menu term ID (used for separate mobile navigation).
+ * @param bool                 $allow_location_fallback Whether to fall back to `menuLocation` when no explicit menu ID is set.
+ * @param string               $context                 Navigation context (`primary` or `mobile`).
  */
-$render_nav = static function ( array $atts, string $menu_dom_id, string $uid ): string {
-	do_action( 'nextora_header_block_before_nav', $atts );
+$render_nav = static function (
+	array $atts,
+	string $menu_dom_id,
+	string $uid,
+	?int $override_menu_id = null,
+	bool $allow_location_fallback = true,
+	string $context = 'primary',
+): string {
+	$is_mobile = 'mobile' === $context;
 
-	$menu_db_id = isset( $atts['menuId'] ) ? (int) $atts['menuId'] : 0;
+	if ( $is_mobile ) {
+		do_action( 'nextora_header_block_before_mobile_nav', $atts );
+	} else {
+		do_action( 'nextora_header_block_before_nav', $atts );
+	}
+
+	$menu_db_id = null !== $override_menu_id ? $override_menu_id : ( isset( $atts['menuId'] ) ? (int) $atts['menuId'] : 0 );
 	$depth      = isset( $atts['menuDepth'] ) ? (int) $atts['menuDepth'] : 4;
-	$loc        = isset( $atts['menuLocation'] ) && is_string( $atts['menuLocation'] ) ? $atts['menuLocation'] : 'primary';
-	$loc        = sanitize_key( $loc );
+	$loc        = $allow_location_fallback && isset( $atts['menuLocation'] ) && is_string( $atts['menuLocation'] )
+		? sanitize_key( $atts['menuLocation'] )
+		: '';
 
-	$has_menu = $menu_db_id > 0 || ( '' !== $loc && has_nav_menu( $loc ) );
+	$has_menu = $menu_db_id > 0 || ( $allow_location_fallback && '' !== $loc && has_nav_menu( $loc ) );
 
 	if ( ! $has_menu ) {
+		if ( $is_mobile ) {
+			do_action( 'nextora_header_block_after_mobile_nav', $atts );
+			return '';
+		}
 		do_action( 'nextora_header_block_after_nav', $atts );
 		return '<div class="nextora-header-block__nav-empty" role="presentation"></div>';
 	}
@@ -1739,15 +1761,16 @@ $render_nav = static function ( array $atts, string $menu_dom_id, string $uid ):
 	add_filter( 'nav_menu_link_attributes', $on_links, 10, 4 );
 
 	$nav_args = array(
-		'nextora_header_block' => true,
-		'container'            => false,
-		'menu_class'           => $menu_class,
-		'menu_id'              => $menu_dom_id,
-		'fallback_cb'          => false,
-		'item_spacing'         => 'discard',
-		'depth'                => max( 1, min( $depth, 10 ) ),
-		'echo'                 => false,
-		'walker'               => new Nextora_Header_Block_Menu_Walker(),
+		'nextora_header_block'         => true,
+		'nextora_header_block_context' => $context,
+		'container'                    => false,
+		'menu_class'                   => $menu_class,
+		'menu_id'                      => $menu_dom_id,
+		'fallback_cb'                  => false,
+		'item_spacing'                 => 'discard',
+		'depth'                        => max( 1, min( $depth, 10 ) ),
+		'echo'                         => false,
+		'walker'                       => new Nextora_Header_Block_Menu_Walker(),
 	);
 
 	if ( $menu_db_id > 0 ) {
@@ -1764,12 +1787,17 @@ $render_nav = static function ( array $atts, string $menu_dom_id, string $uid ):
 	remove_filter( 'nav_menu_link_attributes', $on_links, 10 );
 
 	if ( '' === trim( $nav_html ) ) {
+		if ( $is_mobile ) {
+			do_action( 'nextora_header_block_after_mobile_nav', $atts );
+			return '';
+		}
 		do_action( 'nextora_header_block_after_nav', $atts );
 		return '<div class="nextora-header-block__nav-empty" role="presentation"></div>';
 	}
 
-	$aria = apply_filters( 'nextora_header_block_nav_aria_label', __( 'Primary navigation', 'nextora' ), $atts );
-	$aria = is_string( $aria ) ? $aria : '';
+	$default_aria = $is_mobile ? __( 'Mobile navigation', 'nextora' ) : __( 'Primary navigation', 'nextora' );
+	$aria         = apply_filters( 'nextora_header_block_nav_aria_label', $default_aria, $atts );
+	$aria         = is_string( $aria ) ? $aria : '';
 
 	$just = 'right';
 	if ( isset( $atts['headerLayout'] ) && is_string( $atts['headerLayout'] ) ) {
@@ -1795,6 +1823,9 @@ $render_nav = static function ( array $atts, string $menu_dom_id, string $uid ):
 		'nextora-navigation-from-location--primary',
 		'nextora-header-block__nav-el',
 	);
+	if ( $is_mobile ) {
+		$nav_classes[] = 'nextora-header-block__nav-el--mobile';
+	}
 	$nav_classes = (array) apply_filters( 'nextora_header_block_nav_wrapper_classes', $nav_classes, $atts );
 	$nav_classes = array_filter( array_map( 'trim', $nav_classes ) );
 
@@ -1828,7 +1859,11 @@ $render_nav = static function ( array $atts, string $menu_dom_id, string $uid ):
 	</nav>
 <?php
 
-	do_action( 'nextora_header_block_after_nav', $atts );
+	if ( $is_mobile ) {
+		do_action( 'nextora_header_block_after_mobile_nav', $atts );
+	} else {
+		do_action( 'nextora_header_block_after_nav', $atts );
+	}
 
 	return (string) ob_get_clean();
 };
@@ -2085,12 +2120,13 @@ $render_utils = static function ( array $atts, string $block_uid ) use ( $woo_on
 // Layout.
 // -----------------------------------------------------------------------------
 
-$uid            = wp_unique_id( 'nextora-hb-' );
-$source_id      = $uid . '-nav-source';
-$portal_root_id = $uid . '-portal-root';
-$portal_panel   = $uid . '-portal-panel';
-$portal_title   = $uid . '-portal-title';
-$menu_dom_id    = 'menu-' . sanitize_html_class( str_replace( 'nextora-hb-', 'hb-', $uid ) );
+$uid              = wp_unique_id( 'nextora-hb-' );
+$source_id        = $uid . '-nav-source';
+$mobile_source_id = $uid . '-mobile-nav-source';
+$portal_root_id   = $uid . '-portal-root';
+$portal_panel     = $uid . '-portal-panel';
+$portal_title     = $uid . '-portal-title';
+$menu_dom_id      = 'menu-' . sanitize_html_class( str_replace( 'nextora-hb-', 'hb-', $uid ) );
 
 $mobile_bp = isset( $attributes['mobileBreakpoint'] ) && (int) $attributes['mobileBreakpoint'] > 0
 	? (int) $attributes['mobileBreakpoint']
@@ -2162,8 +2198,22 @@ $dialog_lab  = __( 'Menu', 'nextora' );
 do_action( 'nextora_header_block_before', $attributes );
 
 $logo_markup = $render_logo( $attributes );
-$utils_markup  = $render_utils( $attributes, $uid );
-$nav_markup    = $render_nav( $attributes, $menu_dom_id, $uid );
+$utils_markup = $render_utils( $attributes, $uid );
+$nav_markup = $render_nav( $attributes, $menu_dom_id, $uid );
+
+$mobile_menu_id          = nextora_header_block_resolve_mobile_menu_id( $attributes );
+$mobile_nav_markup       = $mobile_menu_id > 0
+	? $render_nav( $attributes, $menu_dom_id . '-mobile', $uid . '-mobile', $mobile_menu_id, false, 'mobile' )
+	: '';
+$has_separate_mobile_nav = '' !== trim( $mobile_nav_markup );
+$clone_source_id         = $has_separate_mobile_nav ? $mobile_source_id : $source_id;
+
+$show_follow_drawer      = ! empty( $attributes['showFollowUs'] )
+	&& ( ! isset( $attributes['showFollowUsMobile'] ) || ! (bool) $attributes['showFollowUsMobile'] );
+$follow_us_drawer_markup = '';
+if ( $show_follow_drawer && function_exists( 'nextora_header_block_render_follow_us' ) ) {
+	$follow_us_drawer_markup = nextora_header_block_render_follow_us( $attributes, $uid . '-drawer', 'drawer' );
+}
 
 ob_start();
 ?>
@@ -2171,7 +2221,7 @@ ob_start();
 	type="button"
 	class="nextora-header-block__menu-toggle"
 	data-nextora-nav-toggle
-	data-nextora-nav-clone-source="#<?php echo esc_attr( $source_id ); ?>"
+	data-nextora-nav-clone-source="#<?php echo esc_attr( $clone_source_id ); ?>"
 	data-nextora-nav-portal-root="<?php echo esc_attr( $portal_root_id ); ?>"
 	data-nextora-nav-portal-panel="<?php echo esc_attr( $portal_panel ); ?>"
 	data-nextora-nav-portal-title="<?php echo esc_attr( $portal_title ); ?>"
@@ -2198,17 +2248,33 @@ ob_start();
 	// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- nav HTML from wp_nav_menu walker.
 	echo $nav_markup;
 
-	$show_follow_drawer = ! empty( $attributes['showFollowUs'] )
-		&& ( ! isset( $attributes['showFollowUsMobile'] ) || ! (bool) $attributes['showFollowUsMobile'] );
-
-	if ( $show_follow_drawer && function_exists( 'nextora_header_block_render_follow_us' ) ) :
+	if ( ! $has_separate_mobile_nav && '' !== $follow_us_drawer_markup ) :
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in helper.
-		echo nextora_header_block_render_follow_us( $attributes, $uid . '-drawer', 'drawer' );
+		echo $follow_us_drawer_markup;
 	endif;
 	?>
 </div>
 <?php
 $nav_source_markup = (string) ob_get_clean();
+
+$mobile_nav_source_markup = '';
+if ( $has_separate_mobile_nav ) {
+	ob_start();
+	?>
+<template id="<?php echo esc_attr( $mobile_source_id ); ?>" class="nextora-header-block__mobile-nav-source" data-nextora-nav-source-panel>
+	<?php
+	// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- nav HTML from wp_nav_menu walker.
+	echo $mobile_nav_markup;
+
+	if ( '' !== $follow_us_drawer_markup ) :
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in helper.
+		echo $follow_us_drawer_markup;
+	endif;
+	?>
+</template>
+<?php
+	$mobile_nav_source_markup = (string) ob_get_clean();
+}
 
 $inner_style_attr = '';
 $raw_inner_max    = isset( $attributes['innerMaxWidth'] ) ? (string) $attributes['innerMaxWidth'] : '';
@@ -2274,6 +2340,10 @@ $header_inner_markup = (string) ob_get_clean();
 	<?php
 	// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Inner layout rows.
 	echo $header_inner_markup;
+	if ( '' !== $mobile_nav_source_markup ) {
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Inert <template> clone source for mobile drawer.
+		echo $mobile_nav_source_markup;
+	}
 	?>
 </div>
 <script>

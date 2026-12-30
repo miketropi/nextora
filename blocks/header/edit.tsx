@@ -106,6 +106,8 @@ export default function HeaderEdit({ attributes, setAttributes }) {
     logoLink,
     menuId,
     menuLocation,
+    useMobileMenu = false,
+    mobileMenuId = 0,
     menuDepth,
     menuItemSpacing,
     menuItemFontSize,
@@ -174,6 +176,13 @@ export default function HeaderEdit({ attributes, setAttributes }) {
 
   const menuOptions = [
     { label: __('— Theme location fallback —', 'nextora'), value: 0 },
+    ...(Array.isArray(menus)
+      ? menus.map((m) => ({ label: m.name || `#${m.id}`, value: m.id }))
+      : []),
+  ];
+
+  const mobileMenuOptions = [
+    { label: __('— Use desktop menu —', 'nextora'), value: 0 },
     ...(Array.isArray(menus)
       ? menus.map((m) => ({ label: m.name || `#${m.id}`, value: m.id }))
       : []),
@@ -533,6 +542,27 @@ export default function HeaderEdit({ attributes, setAttributes }) {
             onChange={(v) => setAttributes({ menuLocation: v })}
             help={__('Used when no menu is chosen above.', 'nextora')}
           />
+          <ToggleControl
+            label={__('Use separate mobile menu', 'nextora')}
+            checked={useMobileMenu}
+            onChange={(v) => setAttributes({ useMobileMenu: v })}
+            help={__(
+              'Choose a different menu for the mobile drawer instead of reusing the desktop menu. Remember to keep it updated separately when pages change.',
+              'nextora'
+            )}
+          />
+          {useMobileMenu && (
+            <SelectControl
+              label={__('Mobile menu', 'nextora')}
+              value={mobileMenuId}
+              options={mobileMenuOptions}
+              onChange={(v) => setAttributes({ mobileMenuId: parseInt(v, 10) || 0 })}
+              help={__(
+                'Shown in the mobile drawer. Falls back to the desktop menu if none is selected or the menu is empty.',
+                'nextora'
+              )}
+            />
+          )}
           <SelectControl
             label={__('Menu item spacing', 'nextora')}
             value={menuItemSpacing ?? ''}
@@ -1070,6 +1100,10 @@ export default function HeaderEdit({ attributes, setAttributes }) {
               ctaButtonIconPosition,
               ctaButtonIconSize,
               ctaButtonIconStrokeWidth,
+              menuId,
+              menuLocation,
+              useMobileMenu,
+              mobileMenuId,
               menuItemSpacing,
               showMiniCart,
               showMyAccount,

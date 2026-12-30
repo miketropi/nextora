@@ -236,10 +236,12 @@ function clearBlockInitAttrs(root: HTMLElement): void {
 
 function cloneNavIntoMount(sourcePanel: HTMLElement, mount: HTMLElement): void {
 	const clones: HTMLElement[] = [];
+	const sourceRoot: ParentNode =
+		sourcePanel instanceof HTMLTemplateElement ? sourcePanel.content : sourcePanel;
 
-	sourcePanel.childNodes.forEach((node) => {
-		if (node instanceof HTMLElement) {
-			const clone = node.cloneNode(true) as HTMLElement;
+	sourceRoot.childNodes.forEach((node) => {
+		if (node.nodeType === Node.ELEMENT_NODE) {
+			const clone = document.importNode(node, true) as HTMLElement;
 			dedupeCloneIds(clone);
 			clearFollowUsBindingState(clone);
 			clearBlockInitAttrs(clone);
