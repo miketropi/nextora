@@ -605,7 +605,7 @@
 
 @media (max-width: 1024.98px) {
 	.nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel {
-		padding: 0 1.25rem 1.25rem;
+		padding: 0 1.25rem env(safe-area-inset-bottom, 0px);
 		background-color: var(--nextora-nav-mobile-drawer-bg);
 		color: var(--nextora-nav-mobile-drawer-fg);
 		border-block-start: 1px solid var(--nextora-nav-mobile-drawer-border);

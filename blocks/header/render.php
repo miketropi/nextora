@@ -653,7 +653,7 @@ if ( ! function_exists( 'nextora_header_block_mobile_breakpoint_css' ) ) {
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel--follow-us-open{overflow:visible;}' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__mount--follow-us-open>nav{position:relative;z-index:1;}' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel{' . "\n"
-			. '    padding:0 1.25rem 1.25rem;background-color:var(--nextora-nav-mobile-drawer-bg);color:var(--nextora-nav-mobile-drawer-fg);' . "\n"
+			. '    padding:0 1.25rem env(safe-area-inset-bottom,0px);background-color:var(--nextora-nav-mobile-drawer-bg);color:var(--nextora-nav-mobile-drawer-fg);' . "\n"
 			. '    border-block-start:1px solid var(--nextora-nav-mobile-drawer-border);' . "\n"
 			. '    box-shadow:var(--nextora-nav-mobile-drawer-shadow);box-sizing:border-box;' . "\n"
 			. '  }' . "\n"
