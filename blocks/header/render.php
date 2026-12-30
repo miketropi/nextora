@@ -17,6 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once get_theme_file_path( 'blocks/advanced-icon/lucide.php' );
+require_once __DIR__ . '/mobile-menu.php';
 
 $attributes = is_array( $attributes ?? null ) ? $attributes : array();
 
@@ -576,8 +577,7 @@ if ( ! function_exists( 'nextora_header_block_mobile_breakpoint_css' ) ) {
 			. '  }' . "\n"
 
 			// -- utility hide rules -----------------------------------------
-			. '  .nextora-header-block__utilities .nextora-header-block__follow-us,' . "\n"
-			. '  .nextora-header-block__follow-us:not(.nextora-header-block__follow-us--drawer),' . "\n"
+			. '  .nextora-header-block__utilities--hide-follow-us-mobile .nextora-header-block__follow-us,' . "\n"
 			. '  .nextora-header-block__utilities--hide-search-mobile .nextora-header-block__search{display:none !important;}' . "\n"
 			. '  .nextora-header-block__utilities--hide-cart-mobile .nextora-header-block__cart{display:none !important;}' . "\n"
 
@@ -630,9 +630,16 @@ if ( ! function_exists( 'nextora_header_block_mobile_breakpoint_css' ) ) {
 			. '  .nextora-primary-nav-portal--gsap .nextora-primary-nav-portal__backdrop,' . "\n"
 			. '  .nextora-primary-nav-portal--gsap .nextora-primary-nav-portal__panel{transition:none !important;}' . "\n"
 			. '  .nextora-primary-nav-portal__panel{' . "\n"
-			. '    width:100%;max-width:400px;max-height:100dvh;margin:0;padding:0;box-sizing:border-box;overflow-x:hidden;' . "\n"
+			. '    --nextora-nav-scrollbar-track:rgba(115,118,130,0.14);--nextora-nav-scrollbar-thumb:rgba(115,118,130,0.58);--nextora-nav-scrollbar-thumb-hover:rgba(115,118,130,0.78);' . "\n"
+			. '    width:min(calc(100% - 2rem),380px);max-width:380px;max-height:100dvh;margin:0;padding:0;box-sizing:border-box;overflow-x:hidden;' . "\n"
 			. '    transform:translate3d(0,-0.5rem,0);transition:transform var(--nextora-nav-portal-dur) var(--nextora-nav-portal-ease);' . "\n"
 			. '  }' . "\n"
+			. '  @supports not selector(::-webkit-scrollbar){' . "\n"
+			. '    .nextora-primary-nav-portal__panel{scrollbar-width:thin;scrollbar-color:var(--nextora-nav-scrollbar-thumb) var(--nextora-nav-scrollbar-track);}' . "\n"
+			. '  }' . "\n"
+			. '  .nextora-primary-nav-portal__panel::-webkit-scrollbar{width:6px;height:6px;}' . "\n"
+			. '  .nextora-primary-nav-portal__panel::-webkit-scrollbar-track{border-radius:999px;background-color:var(--nextora-nav-scrollbar-track);}' . "\n"
+			. '  .nextora-primary-nav-portal__panel::-webkit-scrollbar-thumb{border-radius:999px;background-color:var(--nextora-nav-scrollbar-thumb);}' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel{transform:translate3d(0,0,0);}' . "\n"
 			. '  .nextora-primary-nav-portal--gsap .nextora-primary-nav-portal__panel{transform:none;}' . "\n"
 			. '  @media (prefers-reduced-motion:reduce){' . "\n"
@@ -641,17 +648,17 @@ if ( ! function_exists( 'nextora_header_block_mobile_breakpoint_css' ) ) {
 			. '  }' . "\n"
 
 			// Portal mount + panel mobile
-			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__mount{flex:1 1 auto;min-height:100%;}' . "\n"
+			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__mount{flex:1 1 auto;min-height:0;}' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__mount--follow-us-open,' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel--follow-us-open{overflow:visible;}' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__mount--follow-us-open>nav{position:relative;z-index:1;}' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel{' . "\n"
-			. '    padding:4rem 1rem 0;background-color:var(--nextora-nav-mobile-drawer-bg);color:var(--nextora-nav-mobile-drawer-fg);' . "\n"
+			. '    padding:0 1.25rem env(safe-area-inset-bottom,0px);background-color:var(--nextora-nav-mobile-drawer-bg);color:var(--nextora-nav-mobile-drawer-fg);' . "\n"
 			. '    border-block-start:1px solid var(--nextora-nav-mobile-drawer-border);' . "\n"
 			. '    box-shadow:var(--nextora-nav-mobile-drawer-shadow);box-sizing:border-box;' . "\n"
 			. '  }' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-navigation-from-location--primary{' . "\n"
-			. '    flex-direction:column;align-items:stretch;justify-content:flex-start;row-gap:0;column-gap:0;margin-bottom:30px;' . "\n"
+			. '    flex-direction:column;align-items:stretch;justify-content:flex-start;row-gap:0;column-gap:0;margin-bottom:1rem;' . "\n"
 			. '  }' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu{' . "\n"
 			. '    flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;' . "\n"
@@ -660,11 +667,17 @@ if ( ! function_exists( 'nextora_header_block_mobile_breakpoint_css' ) ) {
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu>li{' . "\n"
 			. '    display:flex !important;flex-wrap:wrap;align-items:center;gap:0 var(--wp--preset--spacing--05,0.5rem);width:100%;' . "\n"
 			. '  }' . "\n"
+			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu>li:not(:last-child){' . "\n"
+			. '    border-bottom:1px solid var(--nextora-nav-mobile-drawer-border,color-mix(in srgb,currentColor 12%,transparent));' . "\n"
+			. '  }' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu>li>a{' . "\n"
 			. '    flex:1 1 auto;min-width:0;border-bottom:none;' . "\n"
-			. '    padding:var(--wp--preset--spacing--10,1rem) 0.15rem !important;font-size:var(--nextora-header-menu-item-font-size,var(--wp--preset--font-size--base,1rem));' . "\n"
-			. '    font-weight:500;border-radius:0;background:transparent;box-shadow:none;' . "\n"
+			. '    padding:0.75rem 0 !important;font-size:var(--nextora-header-menu-item-font-size,var(--wp--preset--font-size--base,1rem));' . "\n"
+			. '    font-weight:500;line-height:1.5;text-decoration:none;border-radius:0;background:transparent;box-shadow:none;' . "\n"
 			. '    transition:background-color var(--nextora-nav-t,0.18s ease),color var(--nextora-nav-t,0.18s ease);color:inherit;' . "\n"
+			. '  }' . "\n"
+			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu>li.current-menu-item>a{' . "\n"
+			. '    color:var(--wp--preset--color--primary);' . "\n"
 			. '  }' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu>li>a:hover,' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu>li>a:focus-visible{' . "\n"
@@ -685,27 +698,42 @@ if ( ! function_exists( 'nextora_header_block_mobile_breakpoint_css' ) ) {
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu .menu-item-has-children>a::after{display:none;}' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-submenu-toggle{' . "\n"
 			. '    flex:0 0 auto;display:inline-flex !important;align-items:center;justify-content:center;' . "\n"
-			. '    width:2.5rem;height:2.5rem;margin:0;padding:0;border:none;border-radius:var(--wp--preset--spacing--05,0.375rem);' . "\n"
-			. '    background:transparent;color:inherit;cursor:pointer;transition:background-color var(--nextora-nav-t),transform var(--nextora-nav-t);' . "\n"
+			. '    width:2.5rem;height:2.5rem;margin:0;margin-inline-end:-0.5rem;padding:0;border:none;border-radius:var(--wp--preset--spacing--05,0.375rem);' . "\n"
+			. '    background:transparent;color:inherit;cursor:pointer;transition:color var(--nextora-nav-t),background-color var(--nextora-nav-t),transform var(--nextora-nav-t);' . "\n"
 			. '  }' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-submenu-toggle:hover,' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-submenu-toggle:focus-visible{' . "\n"
-			. '    background:transparent;outline:none;outline-offset:0;' . "\n"
+			. '    color:var(--wp--preset--color--primary);background:transparent;outline:none;outline-offset:0;' . "\n"
 			. '  }' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-submenu-toggle__icon{' . "\n"
-			. '    display:flex;line-height:0;transition:transform var(--nextora-nav-t);' . "\n"
+			. '    display:flex;align-items:center;justify-content:center;width:1.125rem;height:1.125rem;line-height:0;transition:transform var(--nextora-nav-t);' . "\n"
 			. '  }' . "\n"
-			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-submenu-toggle[aria-expanded="true"] .nextora-submenu-toggle__icon{' . "\n"
+			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-submenu-toggle__icon svg{' . "\n"
+			. '    display:block;width:100%;height:100%;' . "\n"
+			. '  }' . "\n"
+			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-submenu-toggle__bar--v{' . "\n"
+			. '    transform-origin:9px 9px;transition:transform 0.28s ease,opacity 0.22s ease;' . "\n"
+			. '  }' . "\n"
+			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-submenu-toggle[aria-expanded="true"] .nextora-submenu-toggle__bar--v{' . "\n"
+			. '    transform:rotate(90deg);opacity:0;' . "\n"
+			. '  }' . "\n"
+			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-submenu-toggle[aria-expanded="true"] .nextora-submenu-toggle__icon:not(:has(.nextora-submenu-toggle__bar--v)){' . "\n"
 			. '    transform:rotate(180deg);' . "\n"
 			. '  }' . "\n"
+			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu .sub-menu .nextora-submenu-toggle{' . "\n"
+			. '    width:2rem;height:2rem;margin-inline-end:0;' . "\n"
+			. '  }' . "\n"
+			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu .sub-menu .nextora-submenu-toggle__icon{' . "\n"
+			. '    width:0.9375rem;height:0.9375rem;' . "\n"
+			. '  }' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu .menu-item-has-children>.sub-menu{' . "\n"
-			. '    flex:1 0 100%;width:100%;box-sizing:border-box;margin:0;' . "\n"
+			. '    flex:1 0 100%;width:100%;box-sizing:border-box;margin:0 0 0.875rem;' . "\n"
 			. '  }' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu .sub-menu .menu-item-has-children{' . "\n"
 			. '    display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--wp--preset--spacing--05,0.5rem);' . "\n"
 			. '  }' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu .sub-menu .menu-item-has-children>a{' . "\n"
-			. '    flex:1 1 auto;min-width:0;' . "\n"
+			. '    flex:1 1 auto;min-width:0;width:auto;' . "\n"
 			. '  }' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu .sub-menu .menu-item-has-children>.sub-menu{' . "\n"
 			. '    flex:1 0 100%;width:100%;' . "\n"
@@ -718,25 +746,33 @@ if ( ! function_exists( 'nextora_header_block_mobile_breakpoint_css' ) ) {
 			. '  }' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu .sub-menu{' . "\n"
 			. '    position:static;display:block;opacity:1;visibility:visible;transform:none;pointer-events:auto;' . "\n"
-			. '    min-width:0;margin:0 0 var(--wp--preset--spacing--10,1rem);padding:0;' . "\n"
-			. '    padding-inline-start:var(--wp--preset--spacing--10,1rem);border:none;border-radius:0;' . "\n"
-			. '    box-shadow:none;background-color:transparent;' . "\n"
+			. '    min-width:0;margin:0 0 0.875rem;padding-block:0.125rem 0.25rem;padding-inline:0.875rem 0.625rem;' . "\n"
+			. '    border:none;border-radius:0;box-shadow:none;background-color:transparent;' . "\n"
+			. '    max-height:min(300px,44dvh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;' . "\n"
 			. '  }' . "\n"
+			. '  @supports not selector(::-webkit-scrollbar){' . "\n"
+			. '    .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu .sub-menu{scrollbar-width:thin;scrollbar-color:var(--nextora-nav-scrollbar-thumb) var(--nextora-nav-scrollbar-track);}' . "\n"
+			. '  }' . "\n"
+			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu .sub-menu::-webkit-scrollbar{width:6px;height:6px;border-radius:999px;background-color:var(--nextora-nav-scrollbar-track);}' . "\n"
+			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu .sub-menu::-webkit-scrollbar-track{border-radius:999px;background-color:var(--nextora-nav-scrollbar-track);}' . "\n"
+			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu .sub-menu::-webkit-scrollbar-thumb{border-radius:999px;background-color:var(--nextora-nav-scrollbar-thumb);cursor:pointer;}' . "\n"
+			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu .sub-menu::-webkit-scrollbar-thumb:hover{background-color:var(--nextora-nav-scrollbar-thumb-hover);}' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu .sub-menu .sub-menu{' . "\n"
-			. '    margin-top:0;margin-inline-start:0;padding-inline-start:var(--wp--preset--spacing--10,1rem);' . "\n"
+			. '    max-height:none;overflow-y:visible;margin:0.125rem 0 0.375rem;margin-inline-start:0.125rem;' . "\n"
+			. '    padding-block:0;padding-inline:0.875rem 0;border-inline-start:1px solid var(--nextora-nav-mobile-drawer-border,color-mix(in srgb,currentColor 12%,transparent));' . "\n"
 			. '  }' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu .menu-item-has-children::before{display:none;}' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu .sub-menu a{' . "\n"
-			. '    padding:var(--wp--preset--spacing--05,0.5rem) 0;font-size:var(--nextora-header-submenu-font-size,var(--wp--preset--font-size--small,0.9375rem));' . "\n"
-			. '    width:auto;color:inherit;' . "\n"
+			. '    display:block;width:100%;padding:0.4375rem 0 !important;font-size:var(--nextora-header-submenu-font-size,var(--wp--preset--font-size--small,0.9375rem));' . "\n"
+			. '    font-weight:400;line-height:1.5;border-radius:0;text-decoration:none;color:inherit !important;' . "\n"
 			. '  }' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu .sub-menu a:hover,' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu .sub-menu a:focus-visible{' . "\n"
-			. '    color:var(--wp--preset--color--primary);background-color:transparent;outline:none;outline-offset:0;' . "\n"
+			. '    color:var(--wp--preset--color--primary) !important;background-color:transparent !important;outline:none;outline-offset:0;' . "\n"
 			. '  }' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu .sub-menu .current-menu-item>a,' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu .sub-menu .current-menu-ancestor>a{' . "\n"
-			. '    color:var(--nextora-nav-panel-active-fg);font-weight:600;background-color:transparent;' . "\n"
+			. '    color:var(--wp--preset--color--primary,var(--nextora-nav-panel-active-fg)) !important;font-weight:600;background-color:transparent !important;' . "\n"
 			. '  }' . "\n"
 
 			// ================================================================
@@ -748,6 +784,12 @@ if ( ! function_exists( 'nextora_header_block_mobile_breakpoint_css' ) ) {
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu>li.has-mega-menu{' . "\n"
 			. '    display:flex !important;flex-wrap:wrap;align-items:center;' . "\n"
 			. '    gap:0 var(--wp--preset--spacing--05,0.5rem);width:100%;' . "\n"
+			. '  }' . "\n"
+			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu>li.has-mega-menu:not(:last-child){' . "\n"
+			. '    border-bottom:1px solid var(--nextora-nav-mobile-drawer-border,color-mix(in srgb,currentColor 12%,transparent)) !important;' . "\n"
+			. '  }' . "\n"
+			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu>li.has-mega-menu:last-child{' . "\n"
+			. '    border-bottom:none !important;' . "\n"
 			. '  }' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu>li.has-mega-menu>a{' . "\n"
 			. '    flex:1 1 auto;min-width:0;border-bottom:none;' . "\n"
@@ -781,19 +823,21 @@ if ( ! function_exists( 'nextora_header_block_mobile_breakpoint_css' ) ) {
 			// Toggle button & icon — full beplus styles (needed at all widths
 			// because plugin CSS restricts them to ≤1023px).
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu>li.has-mega-menu>a{' . "\n"
-			. '    padding:1rem 0.15rem !important;' . "\n"
+			. '    padding:0.75rem 0 !important;' . "\n"
 			. '  }' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu>li.has-mega-menu>.beplus-vmn-toggle{' . "\n"
 			. '    -webkit-appearance:none;appearance:none;flex:0 0 auto;align-self:center;' . "\n"
 			. '    display:inline-flex !important;align-items:center;justify-content:center;' . "\n"
-			. '    width:2.5rem;height:2.5rem;margin:0;margin-inline-start:auto;margin-inline-end:0;' . "\n"
+			. '    width:2.5rem;height:2.5rem;margin:0;margin-inline-start:auto;margin-inline-end:-0.5rem;' . "\n"
 			. '    padding:0;border:none;border-radius:var(--wp--preset--spacing--05,0.375rem);' . "\n"
 			. '    background:transparent !important;color:inherit;font:inherit;line-height:1;' . "\n"
 			. '    cursor:pointer;flex-shrink:0;' . "\n"
-			. '    transition:background-color 0.15s ease;' . "\n"
+			. '    transition:color var(--nextora-nav-t,0.18s ease),background-color 0.15s ease;' . "\n"
 			. '  }' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu>li.has-mega-menu>.beplus-vmn-toggle:hover,' . "\n"
-			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu>li.has-mega-menu>.beplus-vmn-toggle:focus-visible,' . "\n"
+			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu>li.has-mega-menu>.beplus-vmn-toggle:focus-visible{' . "\n"
+			. '    color:var(--wp--preset--color--primary);background:transparent !important;outline:none;outline-offset:0;' . "\n"
+			. '  }' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .nextora-header-menu>li.has-mega-menu>.beplus-vmn-toggle[aria-expanded="true"]{' . "\n"
 			. '    background:transparent !important;outline:none;outline-offset:0;' . "\n"
 			. '  }' . "\n"
@@ -801,14 +845,20 @@ if ( ! function_exists( 'nextora_header_block_mobile_breakpoint_css' ) ) {
 			// Toggle icon
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .beplus-vmn-toggle__icon{' . "\n"
 			. '    display:flex;align-items:center;justify-content:center;' . "\n"
-			. '    width:0.75rem;height:0.75rem;line-height:0;' . "\n"
+			. '    width:1.125rem;height:1.125rem;line-height:0;' . "\n"
 			. '    transition:transform 0.2s ease;' . "\n"
 			. '  }' . "\n"
 			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .beplus-vmn-toggle__icon svg{' . "\n"
 			. '    display:block;width:100%;height:100%;' . "\n"
 			. '  }' . "\n"
-			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .beplus-vmn-toggle[aria-expanded="true"] .beplus-vmn-toggle__icon{' . "\n"
+			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel .beplus-vmn-toggle[aria-expanded="true"] .beplus-vmn-toggle__icon:not(:has(.nextora-submenu-toggle__bar--v)){' . "\n"
 			. '    transform:rotate(180deg);' . "\n"
+			. '  }' . "\n"
+			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel :is(.beplus-vmn-toggle[aria-expanded="true"],li.has-mega-menu.beplus-vmn--open>.beplus-vmn-toggle) .beplus-vmn-toggle__icon:has(.nextora-submenu-toggle__bar--v){' . "\n"
+			. '    transform:none !important;' . "\n"
+			. '  }' . "\n"
+			. '  .nextora-primary-nav-portal--open .nextora-primary-nav-portal__panel :is(.beplus-vmn-toggle[aria-expanded="true"],li.has-mega-menu.beplus-vmn--open>.beplus-vmn-toggle) .nextora-submenu-toggle__bar--v{' . "\n"
+			. '    transform:rotate(90deg);opacity:0;' . "\n"
 			. '  }' . "\n"
 
 			// Overlay — always hidden in portal (accordion doesn't need it)
@@ -1695,21 +1745,42 @@ $render_logo = static function ( array $atts ): string {
 /**
  * Nav markup.
  *
- * @param array<string, mixed> $atts        Attributes.
- * @param string               $menu_dom_id Menu ul id.
- * @param string               $uid         Instance id.
+ * @param array<string, mixed> $atts                    Attributes.
+ * @param string               $menu_dom_id             Menu ul id.
+ * @param string               $uid                     Instance id.
+ * @param int|null             $override_menu_id        Optional explicit menu term ID (used for separate mobile navigation).
+ * @param bool                 $allow_location_fallback Whether to fall back to `menuLocation` when no explicit menu ID is set.
+ * @param string               $context                 Navigation context (`primary` or `mobile`).
  */
-$render_nav = static function ( array $atts, string $menu_dom_id, string $uid ): string {
-	do_action( 'nextora_header_block_before_nav', $atts );
+$render_nav = static function (
+	array $atts,
+	string $menu_dom_id,
+	string $uid,
+	?int $override_menu_id = null,
+	bool $allow_location_fallback = true,
+	string $context = 'primary',
+): string {
+	$is_mobile = 'mobile' === $context;
 
-	$menu_db_id = isset( $atts['menuId'] ) ? (int) $atts['menuId'] : 0;
+	if ( $is_mobile ) {
+		do_action( 'nextora_header_block_before_mobile_nav', $atts );
+	} else {
+		do_action( 'nextora_header_block_before_nav', $atts );
+	}
+
+	$menu_db_id = null !== $override_menu_id ? $override_menu_id : ( isset( $atts['menuId'] ) ? (int) $atts['menuId'] : 0 );
 	$depth      = isset( $atts['menuDepth'] ) ? (int) $atts['menuDepth'] : 4;
-	$loc        = isset( $atts['menuLocation'] ) && is_string( $atts['menuLocation'] ) ? $atts['menuLocation'] : 'primary';
-	$loc        = sanitize_key( $loc );
+	$loc        = $allow_location_fallback && isset( $atts['menuLocation'] ) && is_string( $atts['menuLocation'] )
+		? sanitize_key( $atts['menuLocation'] )
+		: '';
 
-	$has_menu = $menu_db_id > 0 || ( '' !== $loc && has_nav_menu( $loc ) );
+	$has_menu = $menu_db_id > 0 || ( $allow_location_fallback && '' !== $loc && has_nav_menu( $loc ) );
 
 	if ( ! $has_menu ) {
+		if ( $is_mobile ) {
+			do_action( 'nextora_header_block_after_mobile_nav', $atts );
+			return '';
+		}
 		do_action( 'nextora_header_block_after_nav', $atts );
 		return '<div class="nextora-header-block__nav-empty" role="presentation"></div>';
 	}
@@ -1740,15 +1811,16 @@ $render_nav = static function ( array $atts, string $menu_dom_id, string $uid ):
 	add_filter( 'nav_menu_link_attributes', $on_links, 10, 4 );
 
 	$nav_args = array(
-		'nextora_header_block' => true,
-		'container'            => false,
-		'menu_class'           => $menu_class,
-		'menu_id'              => $menu_dom_id,
-		'fallback_cb'          => false,
-		'item_spacing'         => 'discard',
-		'depth'                => max( 1, min( $depth, 10 ) ),
-		'echo'                 => false,
-		'walker'               => new Nextora_Header_Block_Menu_Walker(),
+		'nextora_header_block'         => true,
+		'nextora_header_block_context' => $context,
+		'container'                    => false,
+		'menu_class'                   => $menu_class,
+		'menu_id'                      => $menu_dom_id,
+		'fallback_cb'                  => false,
+		'item_spacing'                 => 'discard',
+		'depth'                        => max( 1, min( $depth, 10 ) ),
+		'echo'                         => false,
+		'walker'                       => new Nextora_Header_Block_Menu_Walker(),
 	);
 
 	if ( $menu_db_id > 0 ) {
@@ -1765,12 +1837,17 @@ $render_nav = static function ( array $atts, string $menu_dom_id, string $uid ):
 	remove_filter( 'nav_menu_link_attributes', $on_links, 10 );
 
 	if ( '' === trim( $nav_html ) ) {
+		if ( $is_mobile ) {
+			do_action( 'nextora_header_block_after_mobile_nav', $atts );
+			return '';
+		}
 		do_action( 'nextora_header_block_after_nav', $atts );
 		return '<div class="nextora-header-block__nav-empty" role="presentation"></div>';
 	}
 
-	$aria = apply_filters( 'nextora_header_block_nav_aria_label', __( 'Primary navigation', 'nextora' ), $atts );
-	$aria = is_string( $aria ) ? $aria : '';
+	$default_aria = $is_mobile ? __( 'Mobile navigation', 'nextora' ) : __( 'Primary navigation', 'nextora' );
+	$aria         = apply_filters( 'nextora_header_block_nav_aria_label', $default_aria, $atts );
+	$aria         = is_string( $aria ) ? $aria : '';
 
 	$just = 'right';
 	if ( isset( $atts['headerLayout'] ) && is_string( $atts['headerLayout'] ) ) {
@@ -1796,6 +1873,9 @@ $render_nav = static function ( array $atts, string $menu_dom_id, string $uid ):
 		'nextora-navigation-from-location--primary',
 		'nextora-header-block__nav-el',
 	);
+	if ( $is_mobile ) {
+		$nav_classes[] = 'nextora-header-block__nav-el--mobile';
+	}
 	$nav_classes = (array) apply_filters( 'nextora_header_block_nav_wrapper_classes', $nav_classes, $atts );
 	$nav_classes = array_filter( array_map( 'trim', $nav_classes ) );
 
@@ -1829,7 +1909,11 @@ $render_nav = static function ( array $atts, string $menu_dom_id, string $uid ):
 	</nav>
 <?php
 
-	do_action( 'nextora_header_block_after_nav', $atts );
+	if ( $is_mobile ) {
+		do_action( 'nextora_header_block_after_mobile_nav', $atts );
+	} else {
+		do_action( 'nextora_header_block_after_nav', $atts );
+	}
 
 	return (string) ob_get_clean();
 };
@@ -2086,12 +2170,13 @@ $render_utils = static function ( array $atts, string $block_uid ) use ( $woo_on
 // Layout.
 // -----------------------------------------------------------------------------
 
-$uid            = wp_unique_id( 'nextora-hb-' );
-$source_id      = $uid . '-nav-source';
-$portal_root_id = $uid . '-portal-root';
-$portal_panel   = $uid . '-portal-panel';
-$portal_title   = $uid . '-portal-title';
-$menu_dom_id    = 'menu-' . sanitize_html_class( str_replace( 'nextora-hb-', 'hb-', $uid ) );
+$uid              = wp_unique_id( 'nextora-hb-' );
+$source_id        = $uid . '-nav-source';
+$mobile_source_id = $uid . '-mobile-nav-source';
+$portal_root_id   = $uid . '-portal-root';
+$portal_panel     = $uid . '-portal-panel';
+$portal_title     = $uid . '-portal-title';
+$menu_dom_id      = 'menu-' . sanitize_html_class( str_replace( 'nextora-hb-', 'hb-', $uid ) );
 
 $mobile_bp = isset( $attributes['mobileBreakpoint'] ) && (int) $attributes['mobileBreakpoint'] > 0
 	? (int) $attributes['mobileBreakpoint']
@@ -2163,8 +2248,22 @@ $dialog_lab  = __( 'Menu', 'nextora' );
 do_action( 'nextora_header_block_before', $attributes );
 
 $logo_markup = $render_logo( $attributes );
-$utils_markup  = $render_utils( $attributes, $uid );
-$nav_markup    = $render_nav( $attributes, $menu_dom_id, $uid );
+$utils_markup = $render_utils( $attributes, $uid );
+$nav_markup = $render_nav( $attributes, $menu_dom_id, $uid );
+
+$mobile_menu_id          = nextora_header_block_resolve_mobile_menu_id( $attributes );
+$mobile_nav_markup       = $mobile_menu_id > 0
+	? $render_nav( $attributes, $menu_dom_id . '-mobile', $uid . '-mobile', $mobile_menu_id, false, 'mobile' )
+	: '';
+$has_separate_mobile_nav = '' !== trim( $mobile_nav_markup );
+$clone_source_id         = $has_separate_mobile_nav ? $mobile_source_id : $source_id;
+
+$show_follow_drawer      = ! empty( $attributes['showFollowUs'] )
+	&& ( ! isset( $attributes['showFollowUsMobile'] ) || ! (bool) $attributes['showFollowUsMobile'] );
+$follow_us_drawer_markup = '';
+if ( $show_follow_drawer && function_exists( 'nextora_header_block_render_follow_us' ) ) {
+	$follow_us_drawer_markup = nextora_header_block_render_follow_us( $attributes, $uid . '-drawer', 'drawer' );
+}
 
 ob_start();
 ?>
@@ -2172,7 +2271,7 @@ ob_start();
 	type="button"
 	class="nextora-header-block__menu-toggle"
 	data-nextora-nav-toggle
-	data-nextora-nav-clone-source="#<?php echo esc_attr( $source_id ); ?>"
+	data-nextora-nav-clone-source="#<?php echo esc_attr( $clone_source_id ); ?>"
 	data-nextora-nav-portal-root="<?php echo esc_attr( $portal_root_id ); ?>"
 	data-nextora-nav-portal-panel="<?php echo esc_attr( $portal_panel ); ?>"
 	data-nextora-nav-portal-title="<?php echo esc_attr( $portal_title ); ?>"
@@ -2199,17 +2298,33 @@ ob_start();
 	// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- nav HTML from wp_nav_menu walker.
 	echo $nav_markup;
 
-	$show_follow_drawer = ! empty( $attributes['showFollowUs'] )
-		&& ( ! isset( $attributes['showFollowUsMobile'] ) || ! (bool) $attributes['showFollowUsMobile'] );
-
-	if ( $show_follow_drawer && function_exists( 'nextora_header_block_render_follow_us' ) ) :
+	if ( ! $has_separate_mobile_nav && '' !== $follow_us_drawer_markup ) :
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in helper.
-		echo nextora_header_block_render_follow_us( $attributes, $uid . '-drawer', 'drawer' );
+		echo $follow_us_drawer_markup;
 	endif;
 	?>
 </div>
 <?php
 $nav_source_markup = (string) ob_get_clean();
+
+$mobile_nav_source_markup = '';
+if ( $has_separate_mobile_nav ) {
+	ob_start();
+	?>
+<template id="<?php echo esc_attr( $mobile_source_id ); ?>" class="nextora-header-block__mobile-nav-source" data-nextora-nav-source-panel>
+	<?php
+	// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- nav HTML from wp_nav_menu walker.
+	echo $mobile_nav_markup;
+
+	if ( '' !== $follow_us_drawer_markup ) :
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in helper.
+		echo $follow_us_drawer_markup;
+	endif;
+	?>
+</template>
+<?php
+	$mobile_nav_source_markup = (string) ob_get_clean();
+}
 
 $inner_style_attr = '';
 $raw_inner_max    = isset( $attributes['innerMaxWidth'] ) ? (string) $attributes['innerMaxWidth'] : '';
@@ -2275,6 +2390,10 @@ $header_inner_markup = (string) ob_get_clean();
 	<?php
 	// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Inner layout rows.
 	echo $header_inner_markup;
+	if ( '' !== $mobile_nav_source_markup ) {
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Inert <template> clone source for mobile drawer.
+		echo $mobile_nav_source_markup;
+	}
 	?>
 </div>
 <script>

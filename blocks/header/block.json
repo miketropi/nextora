@@ -91,6 +91,14 @@
       "type": "string",
       "default": "primary"
     },
+    "useMobileMenu": {
+      "type": "boolean",
+      "default": false
+    },
+    "mobileMenuId": {
+      "type": "number",
+      "default": 0
+    },
     "menuDepth": {
       "type": "number",
       "default": 4

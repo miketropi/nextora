@@ -1507,6 +1507,10 @@ html.nextora-header-follow-us-open {
 		pointer-events: none;
 	}
 
+	.nextora-header-block__utilities--hide-follow-us-mobile .nextora-header-block__follow-us {
+		display: none !important;
+	}
+
 	.nextora-header-block__utilities--hide-search-mobile .nextora-header-block__search {
 		display: none !important;
 	}
