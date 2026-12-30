@@ -72,6 +72,9 @@ function runPortalCloseGsap(p: PortalElements, onDone: () => void): void {
 
 const CLONE_ID_SUFFIX = "-nextora-portal";
 
+const PORTAL_PLUS_MINUS_ICON_SVG =
+	'<svg class="nextora-submenu-toggle__svg" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><line class="nextora-submenu-toggle__bar nextora-submenu-toggle__bar--h" x1="3" y1="9" x2="15" y2="9"/><line class="nextora-submenu-toggle__bar nextora-submenu-toggle__bar--v" x1="9" y1="3" x2="9" y2="15"/></svg>';
+
 function readToggleLabels(btn: HTMLButtonElement): { open: string; close: string } {
 	const open = btn.dataset.nextoraNavOpenLabel?.trim() || "Open menu";
 	const close = btn.dataset.nextoraNavCloseLabel?.trim() || "Close menu";
@@ -87,19 +90,150 @@ function dedupeCloneIds(root: HTMLElement): void {
 	});
 }
 
+function extractCssContentUrl(contentValue: string): string {
+	const match = contentValue.match(/url\(\s*["']?([^"')]+)["']?\s*\)/i);
+	return match?.[1]?.trim() ?? "";
+}
+
+/**
+ * Resolve a light-surface (pinned) logo URL when a transparent/dark-hero header
+ * swaps its logo via CSS `content: url(...)` on `.nextora-header-block--is-pinned`.
+ */
+function resolvePinnedLogoUrl(origImg: HTMLImageElement): string {
+	const computed = extractCssContentUrl(window.getComputedStyle(origImg).content || "");
+	if (computed) {
+		return computed;
+	}
+
+	const rawSrc = origImg.getAttribute("src")?.trim() || "";
+	const resolvedSrc = origImg.src || "";
+	if (!rawSrc && !resolvedSrc) {
+		return "";
+	}
+
+	const scanRules = (rules: CSSRuleList): string => {
+		for (let i = 0; i < rules.length; i += 1) {
+			const rule = rules[i];
+			if ("cssRules" in rule && (rule as CSSGroupingRule).cssRules) {
+				const nested = scanRules((rule as CSSGroupingRule).cssRules);
+				if (nested) {
+					return nested;
+				}
+			}
+			if (rule instanceof CSSStyleRule) {
+				const selector = rule.selectorText || "";
+				if (!selector.includes("nextora-header-block--is-pinned")) {
+					continue;
+				}
+				if ((rawSrc && selector.includes(rawSrc)) || (resolvedSrc && selector.includes(resolvedSrc))) {
+					const contentUrl = extractCssContentUrl(rule.style.content || "");
+					if (contentUrl) {
+						return contentUrl;
+					}
+				}
+			}
+		}
+		return "";
+	};
+
+	for (let i = 0; i < document.styleSheets.length; i += 1) {
+		try {
+			const rules = document.styleSheets[i].cssRules;
+			if (!rules) {
+				continue;
+			}
+			const found = scanRules(rules);
+			if (found) {
+				return found;
+			}
+		} catch {
+			// Cross-origin stylesheet — skip safely.
+		}
+	}
+
+	return "";
+}
+
+function cloneLogoIntoPortal(btn: HTMLButtonElement, brand: HTMLElement): void {
+	const header = btn.closest<HTMLElement>(".nextora-header-block");
+	const sourceLogo = header?.querySelector<HTMLElement>(".nextora-header-block__logo");
+	if (!sourceLogo) {
+		brand.replaceChildren();
+		return;
+	}
+
+	const clone = sourceLogo.cloneNode(true) as HTMLElement;
+	dedupeCloneIds(clone);
+
+	const origImgs = sourceLogo.querySelectorAll<HTMLImageElement>("img");
+	const clonedImgs = clone.querySelectorAll<HTMLImageElement>("img");
+	clonedImgs.forEach((clonedImg, index) => {
+		const origImg = origImgs[index];
+		if (!origImg) {
+			return;
+		}
+		const pinnedUrl = resolvePinnedLogoUrl(origImg);
+		if (pinnedUrl && pinnedUrl !== clonedImg.getAttribute("src")) {
+			clonedImg.src = pinnedUrl;
+			clonedImg.removeAttribute("srcset");
+			clonedImg.removeAttribute("sizes");
+		}
+	});
+
+	brand.replaceChildren(clone);
+}
+
+function normalizePortalMegaToggleIcons(root: HTMLElement): void {
+	root.querySelectorAll<HTMLElement>(".beplus-vmn-toggle > .beplus-vmn-toggle__icon").forEach((icon) => {
+		icon.innerHTML = PORTAL_PLUS_MINUS_ICON_SVG;
+	});
+}
+
 interface PortalElements {
 	root: HTMLElement;
 	backdrop: HTMLElement;
 	panel: HTMLElement;
+	header: HTMLElement;
+	brand: HTMLElement;
 	mount: HTMLElement;
 	closeBtn: HTMLButtonElement | null;
 }
 
-function ensurePortalCloseButton(panel: HTMLElement, closeLabel: string): HTMLButtonElement {
+function ensurePortalHeader(panel: HTMLElement, closeLabel: string): {
+	header: HTMLElement;
+	brand: HTMLElement;
+	closeBtn: HTMLButtonElement;
+} {
+	let header = panel.querySelector<HTMLElement>("[data-nextora-nav-portal-header]");
+	let brand = header?.querySelector<HTMLElement>("[data-nextora-nav-portal-brand]") ?? null;
 	let btn = panel.querySelector<HTMLButtonElement>("[data-nextora-nav-portal-close]");
+
+	if (!header) {
+		header = document.createElement("div");
+		header.className = "nextora-primary-nav-portal__header";
+		header.setAttribute("data-nextora-nav-portal-header", "");
+
+		const mount = panel.querySelector("[data-nextora-nav-portal-mount]");
+		if (mount) {
+			panel.insertBefore(header, mount);
+		} else {
+			panel.append(header);
+		}
+	}
+
+	if (!brand) {
+		brand = document.createElement("div");
+		brand.className = "nextora-primary-nav-portal__brand";
+		brand.setAttribute("data-nextora-nav-portal-brand", "");
+		header.prepend(brand);
+	}
+
 	if (btn) {
 		btn.setAttribute("aria-label", closeLabel);
-		return btn;
+		if (btn.parentElement !== header) {
+			header.append(btn);
+		}
+		return { header, brand, closeBtn: btn };
 	}
 
 	btn = document.createElement("button");
@@ -115,15 +249,9 @@ function ensurePortalCloseButton(panel: HTMLElement, closeLabel: string): HTMLBu
 		'<svg class="lucide lucide-x" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
 
 	btn.append(icon);
+	header.append(btn);
 
-	const mount = panel.querySelector("[data-nextora-nav-portal-mount]");
-	if (mount) {
-		panel.insertBefore(btn, mount);
-	} else {
-		panel.append(btn);
-	}
-
-	return btn;
+	return { header, brand, closeBtn: btn };
 }
 
 function getOrCreatePortal(btn: HTMLButtonElement): PortalElements | null {
@@ -184,9 +312,9 @@ function getOrCreatePortal(btn: HTMLButtonElement): PortalElements | null {
 		return null;
 	}
 
-	const closeBtn = ensurePortalCloseButton(panel, closeLabel);
+	const { header, brand, closeBtn } = ensurePortalHeader(panel, closeLabel);
 
-	return { root, backdrop, panel, mount, closeBtn };
+	return { root, backdrop, panel, header, brand, mount, closeBtn };
 }
 
 const PORTAL_INIT_ATTRS = [
@@ -250,6 +378,7 @@ function cloneNavIntoMount(sourcePanel: HTMLElement, mount: HTMLElement): void {
 	});
 
 	mount.replaceChildren(...clones);
+	normalizePortalMegaToggleIcons(mount);
 	bindHeaderFollowUsIn(mount);
 	setupPortalMegaGuards();
 }
@@ -481,7 +610,12 @@ function focusFirstNavLink(panel: HTMLElement): void {
 		panel.focus({ preventScroll: true });
 		return;
 	}
-	panel.querySelector<HTMLElement>("a[href]")?.focus({ preventScroll: true });
+	const firstNavLink = panel.querySelector<HTMLElement>("[data-nextora-nav-portal-mount] a[href]");
+	if (firstNavLink) {
+		firstNavLink.focus({ preventScroll: true });
+	} else {
+		panel.focus({ preventScroll: true });
+	}
 }
 
 function bindPortalDismissOnce(
@@ -575,6 +709,7 @@ export function initHeaderNavigation(): void {
 				p.root.classList.remove("nextora-primary-nav-portal--open");
 				p.root.classList.remove("nextora-primary-nav-portal--gsap");
 				p.root.hidden = true;
+				p.brand.replaceChildren();
 				p.mount.replaceChildren();
 				btn.setAttribute("aria-expanded", "false");
 				setExpandedLabel(false);
@@ -594,6 +729,7 @@ export function initHeaderNavigation(): void {
 				p.root.classList.remove("nextora-primary-nav-portal--open");
 				p.root.classList.remove("nextora-primary-nav-portal--gsap");
 				p.root.hidden = true;
+				p.brand.replaceChildren();
 				p.mount.replaceChildren();
 				btn.focus();
 				return;
@@ -602,6 +738,7 @@ export function initHeaderNavigation(): void {
 			clearCloseTimer();
 			runPortalCloseGsap(p, () => {
 				p.root.hidden = true;
+				p.brand.replaceChildren();
 				p.mount.replaceChildren();
 				btn.focus();
 			});
@@ -625,6 +762,7 @@ export function initHeaderNavigation(): void {
 				close,
 				() => Date.now() - portalOpenedAt < OPEN_BACKDROP_GUARD_MS,
 			);
+			cloneLogoIntoPortal(btn, p.brand);
 			cloneNavIntoMount(sourcePanel, p.mount);
 
 			p.root.hidden = false;
@@ -673,6 +811,7 @@ export function initHeaderNavigation(): void {
 				p.root.classList.remove("nextora-primary-nav-portal--open");
 				p.root.classList.remove("nextora-primary-nav-portal--gsap");
 				p.root.hidden = true;
+				p.brand.replaceChildren();
 				p.mount.replaceChildren();
 			}
 			detachEscape();

@@ -102,11 +102,17 @@ final class HeaderMobileMenuTest extends TestCase {
 		$walker = (string) file_get_contents( dirname( __DIR__ ) . '/inc/navigation/class-nextora-header-block-walker.php' );
 		$css    = (string) file_get_contents( dirname( __DIR__ ) . '/resources/css/modules/base/nav-menus.css' );
 		$render = (string) file_get_contents( dirname( __DIR__ ) . '/blocks/header/render.php' );
+		$ts     = (string) file_get_contents( dirname( __DIR__ ) . '/resources/ts/header-nav.ts' );
 
 		self::assertStringContainsString( 'nextora-submenu-toggle__bar--h', $walker );
 		self::assertStringContainsString( 'nextora-submenu-toggle__bar--v', $walker );
 		self::assertStringContainsString( 'max-height: min(300px, 44dvh);', $css );
 		self::assertStringContainsString( 'overflow-y: auto;', $css );
 		self::assertStringContainsString( 'max-height:min(300px,44dvh);overflow-y:auto;', $render );
+		self::assertStringContainsString( 'nextora-primary-nav-portal__brand', $css );
+		self::assertStringContainsString( 'cloneLogoIntoPortal', $ts );
+		self::assertStringContainsString( 'normalizePortalMegaToggleIcons', $ts );
+		self::assertStringContainsString( '.beplus-vmn-toggle__icon:has(.nextora-submenu-toggle__bar--v)', $css );
+		self::assertStringContainsString( '.beplus-vmn-toggle__icon:has(.nextora-submenu-toggle__bar--v)', $render );
 	}
 }
