@@ -974,6 +974,11 @@ export default function BlogListCarouselEdit({ attributes, setAttributes }: Edit
 							onChange: (v) => setThemeColor('cardTitleColor', v),
 							label: __('Card title', 'nextora'),
 						},
+						...(cardTemplate === 'template-1' ? [{
+							value: colorValueForPicker(attributes.template1TitleHoverColor || '', colorPalette, lookupPalette),
+							onChange: (v: string | undefined) => setThemeColor('template1TitleHoverColor', v),
+							label: __('Title Hover Color', 'nextora'),
+						}] : []),
 						{
 							value: colorValueForPicker(cardExcerptColor, colorPalette, lookupPalette),
 							onChange: (v) => setThemeColor('cardExcerptColor', v),

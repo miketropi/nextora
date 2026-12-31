@@ -8,6 +8,7 @@ export const EVENT_COLOR_ATTR_TO_VAR: Record<EventTecColorAttribute, string> = {
 	dateDayColor: '--nextora-event-date-day-color',
 	dateAccentColor: '--nextora-event-date-month-color',
 	titleColor: '--nextora-event-title-color',
+	evergroveTitleHoverColor: '--nextora-event-evergrove-title-hover-color',
 	metaColor: '--nextora-event-meta-color',
 	metaIconColor: '--nextora-event-meta-icon-color',
 	registerBackgroundColor: '--nextora-event-register-bg',

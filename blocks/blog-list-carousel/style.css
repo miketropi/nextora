@@ -1217,7 +1217,7 @@ a.nextora-blc__card-cat:focus-visible {
 
 .nextora-blog-list-carousel--template-template-1 .nextora-blc__card--template-1:is(:hover, :focus-within) .nextora-blc__card-title a,
 .nextora-blog-list-carousel--template-template-1 .nextora-blc__card .nextora-blc__card-title a:is(:hover, :focus-visible) {
-	color: var(--wp--preset--color--primary);
+	color: var(--nextora-blc-template1-title-hover-color, var(--wp--preset--color--primary));
 }
 
 .nextora-blog-list-carousel--template-template-1 .nextora-blc__card-body> :last-child {

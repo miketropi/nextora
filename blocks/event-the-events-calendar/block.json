@@ -39,6 +39,7 @@
   },
   "attributes": {
     "evergroveIncludeHidden": { "type": "boolean", "default": false },
+    "evergroveButtonBorderWidth": { "type": "number", "default": 2 },
     "havsulaShowCategories": { "type": "boolean", "default": true },
     "havsulaCategoryColor": { "type": "string", "default": "" },
     "havsulaCategoryBackgroundColor": { "type": "string", "default": "" },
@@ -137,6 +138,10 @@
       "default": ""
     },
     "titleColor": {
+      "type": "string",
+      "default": ""
+    },
+    "evergroveTitleHoverColor": {
       "type": "string",
       "default": ""
     },

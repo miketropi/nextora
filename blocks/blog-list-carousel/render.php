@@ -995,6 +995,12 @@ if ( '' !== $excerpt_font_size_css ) {
 }
 
 // Only emit color tokens when customized — avoids overriding block preset colors.
+if ( 'template-1' === $card_template ) {
+	$title_hover_color = nextora_blc_resolve_color( (string) ( $attributes['template1TitleHoverColor'] ?? '' ) );
+	if ( '' !== $title_hover_color ) {
+		$css_vars['--nextora-blc-template1-title-hover-color'] = $title_hover_color;
+	}
+}
 if ( '' !== $excerpt_color_props['value'] ) {
     $css_vars['--nextora-blc-excerpt-color'] = $excerpt_color_props['value'];
 }
