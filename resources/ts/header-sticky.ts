@@ -206,7 +206,10 @@ export function initHeaderSticky(): void {
 			: DEFAULT_HIDE_AFTER;
 
 	const hiddenState = new Map<StickyEntry, boolean>();
+	const measureMaxScrollY = (): number =>
+		Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
 	let lastY = Math.max(0, window.scrollY);
+	let lastMaxY = measureMaxScrollY();
 	let accumulatedDelta = 0;
 	let ticking = false;
 	let cachedPinTop = measurePinTop();
@@ -215,6 +218,7 @@ export function initHeaderSticky(): void {
 	const syncLayout = (): void => {
 		hasAdminBar = document.body.classList.contains("admin-bar");
 		cachedPinTop = measurePinTop();
+		lastMaxY = measureMaxScrollY();
 		const pinTop = cachedPinTop;
 		for (const entry of entries) {
 			if (entry.el.matches(SCROLL_UP_SEL)) {
@@ -240,8 +244,18 @@ export function initHeaderSticky(): void {
 	const applyScroll = (): void => {
 		ticking = false;
 		const y = Math.max(0, window.scrollY);
+		const maxY = measureMaxScrollY();
 		const delta = y - lastY;
+		const maxYDelta = maxY - lastMaxY;
 		lastY = y;
+		lastMaxY = maxY;
+
+		// Ignore downward-to-upward clamps caused purely by shrinking document height near the bottom (e.g. closing an FAQ panel).
+		const isBottomShrinkClamp =
+			delta < 0 &&
+			maxYDelta < 0 &&
+			y >= maxY - 2 &&
+			Math.abs(delta) <= Math.abs(maxYDelta) + 2;
 
 		// WordPress #wpadminbar only scrolls with the page on narrow viewports (<= 600px).
 		const pinTop =
@@ -272,6 +286,11 @@ export function initHeaderSticky(): void {
 				accumulatedDelta = 0;
 				hiddenState.set(entry, false);
 				setHidden(entry, false);
+				continue;
+			}
+
+			if (isBottomShrinkClamp) {
+				accumulatedDelta = 0;
 				continue;
 			}
 
