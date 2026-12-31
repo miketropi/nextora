@@ -201,6 +201,7 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 				dateDayColor,
 				dateAccentColor,
 				titleColor,
+				evergroveTitleHoverColor: isEvergrove ? attributes.evergroveTitleHoverColor : undefined,
 				metaColor,
 				metaIconColor,
 				registerBackgroundColor,
@@ -510,6 +511,21 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 					<ToggleControl label={__('Show organizer', 'nextora')} checked={attributes.showOrganizer !== false} onChange={(value) => setAttributes({ showOrganizer: value })} />
 					<ToggleControl label={__('Show description', 'nextora')} checked={showDescription} onChange={(value) => setAttributes({ showDescription: value })} />
 				</PanelBody>}
+				{isEvergrove && (
+					<PanelBody title={__('Evergrove Borders', 'nextora')} initialOpen={false}>
+						<RangeControl
+							label={__('Button Border Width (px)', 'nextora')}
+							value={attributes.evergroveButtonBorderWidth ?? 2}
+							onChange={(value) => setAttributes({ evergroveButtonBorderWidth: value ?? 2 })}
+							min={0}
+							max={6}
+							step={0.5}
+							allowReset
+							resetFallbackValue={2}
+							__nextHasNoMarginBottom
+						/>
+					</PanelBody>
+				)}
 				{isHavsula && <PanelColorSettings title={__('Havsula Category Colors', 'nextora')} colorSettings={[
 					{ label: __('Category text', 'nextora'), value: colorValueForPicker(attributes.havsulaCategoryColor || '', themePalette, lookupPalette), onChange: (value?: string) => setAttributes({ havsulaCategoryColor: normalizeColorForStorage(value || '', lookupPalette) }) },
 					{ label: __('Category background', 'nextora'), value: colorValueForPicker(attributes.havsulaCategoryBackgroundColor || '', themePalette, lookupPalette), onChange: (value?: string) => setAttributes({ havsulaCategoryBackgroundColor: normalizeColorForStorage(value || '', lookupPalette) }) },
@@ -767,6 +783,7 @@ export default function Edit({ attributes, setAttributes }: EditProps): JSX.Elem
 								colorProps('dateAccentColor', __('Date label', 'nextora')),
 							] : []),
 							colorProps('titleColor', __('Event title', 'nextora')),
+							...(isEvergrove ? [colorProps('evergroveTitleHoverColor', __('Title Hover Color', 'nextora'))] : []),
 							colorProps('metaColor', __('Details meta text', 'nextora')),
 							...(!isEvergrove ? [colorProps('metaIconColor', __('Details icon color', 'nextora'))] : []),
 							colorProps('registerBackgroundColor', __('Register button background', 'nextora')),

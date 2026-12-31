@@ -56,6 +56,7 @@ export interface BlogListCarouselAttributes {
 	freeMode: boolean;
 	grabCursor: boolean;
 	cardTitleColor: string;
+	template1TitleHoverColor?: string;
 	cardExcerptColor: string;
 	cardMetaColor: string;
 	cardMetaIconColor: string;

@@ -28,6 +28,8 @@ export interface EventTecAttributes extends ChangtseOptions {
 	dateDayColor: string;
 	dateAccentColor: string;
 	titleColor: string;
+	evergroveTitleHoverColor?: string;
+	evergroveButtonBorderWidth?: number;
 	titleFontSize?: string;
 	descriptionFontSize?: string;
 	metaFontSize?: string;
@@ -71,6 +73,7 @@ export type EventTecColorAttribute = keyof Pick<
 	| 'dateDayColor'
 	| 'dateAccentColor'
 	| 'titleColor'
+	| 'evergroveTitleHoverColor'
 	| 'metaColor'
 	| 'metaIconColor'
 	| 'registerBackgroundColor'

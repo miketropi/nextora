@@ -110,6 +110,13 @@ function nextora_event_tec_render_evergrove( array $events, array $attributes ):
 		array( 'class' => '', 'style' => $button_colors ),
 	) );
 	$wrapper = array( 'class' => 'nextora-event-evergrove' );
+	$raw_border_width = $attributes['evergroveButtonBorderWidth'] ?? 2;
+	$border_width = is_numeric( $raw_border_width ) && is_finite( (float) $raw_border_width ) ? max( 0, min( 6, (float) $raw_border_width ) ) : 2;
+	$wrapper['style'] = '--nextora-evergrove-button-border-width:' . $border_width . 'px;';
+	$title_hover_color = $value( 'evergroveTitleHoverColor', '' );
+	if ( '' !== $title_hover_color ) {
+		$wrapper['style'] .= '--nextora-event-evergrove-title-hover-color:' . nextora_event_tec_resolve_color( $title_hover_color ) . ';';
+	}
 	if ( $show( 'enableScrollAnimation' ) && ! is_admin() && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
 		$wrapper['data-nextora-scroll-reveal'] = '1';
 	}
